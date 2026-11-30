@@ -58,7 +58,7 @@ const CACHE_TTL_SECONDS = 600;
 /**
  * Runs the model service for one fisherman: trust tier of the active signs x the
  * Random Forest prediction for this profile -> warning strategy (paper Eq. 4-5).
- * Results are cached per (alert, profile) for 10 minutes.
+ * Results are cached per (alert, signs, profile) for 10 minutes.
  */
 export async function computePersonalWarning(
 	beachLocation: string,
@@ -67,7 +67,9 @@ export async function computePersonalWarning(
 	alertId: string,
 ): Promise<PersonalWarning | null> {
 	const hash = createHash("sha256").update(JSON.stringify(profile)).digest("hex").slice(0, 16);
-	const cacheKey = `warning:personal:${alertId}:${hash}`;
+	// The signs are part of the key: a new sign joining the same warning must give a new decision at once.
+	const signsKey = [...new Set(codes.map((c) => c.trim()))].sort().join(",");
+	const cacheKey = `warning:personal:${alertId}:${signsKey}:${hash}`;
 	try {
 		const cached = await redis.get(cacheKey);
 		if (cached) return JSON.parse(cached) as PersonalWarning;
