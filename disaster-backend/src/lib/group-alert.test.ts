@@ -8,7 +8,7 @@ const noBold = (s: string) => s.replace(/\*/g, "");
 const t = (h: number, m: number) => Date.UTC(2026, 11, 4, h - 7, m);
 const NOW = t(8, 5);
 const OFFICIAL = { event: "Hujan Lebat disertai Petir dan Angin Kencang", expires: t(15, 0), effective: t(8, 0) };
-const URL_ = "wa.me/6281200000000?text=LAPOR";
+const URL_ = "wa.me/6281200000000?text=%21lapor";
 
 type Src = "none" | "fcW" | "fcS" | "cap";
 function msg(lik: null | { level: "WASPADA" | "SIAGA"; high: boolean; inaction: boolean }, src: Src, final: WarningMessageInput["final"],

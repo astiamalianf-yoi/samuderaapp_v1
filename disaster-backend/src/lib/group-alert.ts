@@ -15,8 +15,8 @@ const norm = (v: unknown): MsgLevel => {
 	return "NORMAL";
 };
 
-/** wa.me link to the bot with LAPOR typed, and the app's Kejadian page. */
-export const reportUrl = () => (WHATSAPP_BOT_NUMBER ? `wa.me/${WHATSAPP_BOT_NUMBER}?text=LAPOR` : null);
+/** wa.me link to the bot with "!lapor" typed (a real command), and the app's Kejadian page. */
+export const reportUrl = () => (WHATSAPP_BOT_NUMBER ? `wa.me/${WHATSAPP_BOT_NUMBER}?text=%21lapor` : null);
 export const kejadianUrl = () => `${APP_URL.replace(/^https?:\/\//, "").replace(/\/$/, "")}/kejadian`;
 
 export function formatGroupAlert(p: {

@@ -51,7 +51,7 @@ export interface WarningMessageInput {
 	personal?: boolean;
 	/** Kept for callers; the message itself has no update time (the card footer shows it). */
 	now?: number;
-	/** WhatsApp report link (wa.me/…?text=LAPOR) and the Kejadian page URL. */
+	/** WhatsApp report link (wa.me/…?text=%21lapor) and the Kejadian page URL. */
 	reportUrl?: string | null;
 	kejadianUrl?: string | null;
 }

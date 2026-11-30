@@ -7,7 +7,7 @@ const base = {
   lik: null,
   bmkg: { official: null, forecastLevel: "WASPADA" as const, windKmh: 35 },
   channel: "app" as const,
-  reportUrl: "wa.me/6280000000000?text=LAPOR",
+  reportUrl: "wa.me/6280000000000?text=%21lapor",
 }
 const lines = (p: Parameters<typeof buildWarningMessage>[0]) => buildWarningMessage(p).flat()
 
@@ -29,7 +29,7 @@ describe("report line stays in the channel the person reads", () => {
   })
   it("WhatsApp group gets the wa.me link", () => {
     const l = lines({ ...base, channel: "wa", lik: null, final: "SIAGA", bmkg: { official: { event: "Angin kencang", expires: Date.now() + 3600_000 }, forecastLevel: "NORMAL" } })
-    expect(l).toContain("Lihat tanda bahaya? Lapor lewat WhatsApp: wa.me/6280000000000?text=LAPOR")
+    expect(l).toContain("Lihat tanda bahaya? Lapor lewat WhatsApp: wa.me/6280000000000?text=%21lapor")
   })
 })
 

@@ -403,7 +403,7 @@ route.post("/openclaw/webhook", async (c) => {
 
 			console.log("[openclaw-webhook] Logged to whatsapp:incoming stream");
 
-			// "LAPOR" alone (from the wa.me link in a group warning) starts a report, like "!lapor".
+			// "LAPOR" alone (the wa.me link of messages sent before 30 Nov 2026) starts a report, like "!lapor".
 			const rawText = text.replace(/@\d+\s*/, "").trim();
 			const cleanText = /^lapor[.!]?$/i.test(rawText) ? "!lapor" : rawText;
 			const lowerText = cleanText.toLowerCase();
