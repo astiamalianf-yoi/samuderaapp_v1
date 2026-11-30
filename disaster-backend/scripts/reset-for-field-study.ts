@@ -39,6 +39,7 @@ const TABLES = [
 	"incidents",
 	"wa_held",
 	"fisherman_reports",
+	"fisherman_devices",
 	"fishermen",
 	"reassurance_results",
 	"shap_predictions",

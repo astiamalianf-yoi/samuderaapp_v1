@@ -70,14 +70,29 @@ describe("registration", () => {
 		expect(F.fishermanReporterKey(byToken)).toBe(F.fishermanReporterKey(byWa));
 	});
 
-	test("registering the same number again updates him and replaces the token", async () => {
+	test("registering the same number again (a second phone) updates him; both phones stay logged in", async () => {
 		const again = await F.registerFisherman({ phone: "+6281234567890", homeBeach: "pantai_lhoknga", profile, consent: true });
 		if (!again.ok) throw new Error(again.error);
 		expect(again.created).toBe(false);
 		expect(again.fisherman.id).toBe(id);
 		expect(again.fisherman.homeBeach).toBe("pantai_lhoknga");
-		expect(F.findFishermanByToken(token)).toBeNull();
+		expect(F.findFishermanByToken(token)?.id).toBe(id);
 		expect(F.findFishermanByToken(again.token)?.id).toBe(id);
+	});
+
+	test("Masuk on a third phone: same fisherman and saved profile, no form; all phones stay logged in", () => {
+		const r = F.loginFisherman("0812 3456 7890");
+		if (!r.ok) throw new Error(r.error);
+		expect(r.fisherman.id).toBe(id);
+		expect(r.fisherman.homeBeach).toBe("pantai_lhoknga");
+		expect(r.fisherman.profile).toEqual(expect.objectContaining({ birth_year: 1981 }));
+		expect(F.findFishermanByToken(r.token)?.id).toBe(id);
+		expect(F.findFishermanByToken(token)?.id).toBe(id);
+	});
+
+	test("Masuk with a number that is not registered, or not a number", () => {
+		expect(F.loginFisherman("0899 0000 0000")).toEqual({ ok: false, error: "not_registered" });
+		expect(F.loginFisherman("123")).toEqual({ ok: false, error: "invalid_phone" });
 	});
 });
 
@@ -92,9 +107,12 @@ describe("Hapus data saya: identity deleted, reports kept anonymously", () => {
 		sqlite.run(`INSERT INTO fisherman_class_history (fisherman_id, reason, effective_profile, activity, mean_probability, behavioural_class, per_sign, source) VALUES ('${id}','registration','{}','{}',0.5,0,'{}','random_forest')`);
 		sqlite.run(`INSERT INTO wa_held (phone_hash, kind, beach, payload) VALUES ('${hash}','report','pantai_lampuuk','{}')`);
 
+		const second = F.loginFisherman("0813-1111-2222");
+		if (!second.ok) throw new Error("login failed");
 		F.deleteFishermanIdentity(F.findFishermanByToken(r.token)!);
 
 		expect(F.findFishermanByToken(r.token)).toBeNull(); // logged out everywhere
+		expect(F.findFishermanByToken(second.token)).toBeNull(); // also on his other phone
 		expect(F.findFishermanByPhone("0813-1111-2222")).toBeNull(); // the number no longer leads to him
 		const row = sqlite.query(`SELECT phone_hash, phone_last4, profile FROM fishermen WHERE id = '${id}'`).get() as Record<string, unknown>;
 		expect(row).toEqual({ phone_hash: `deleted:${id}`, phone_last4: "", profile: null });

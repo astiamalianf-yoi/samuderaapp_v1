@@ -7,7 +7,8 @@ import { SIDE } from "../lib/profileText"
 import { BEACH_LOCATIONS } from "../constants/observationData"
 import { useHomeBeach, useRegistration } from "../hooks/useAppState"
 import { normalizePhone, saveRegistration } from "../lib/registration"
-import { fishermenService, type Activity, type ProfileView } from "../services/fishermenService"
+import type { BeachLocation } from "../types/api"
+import { fishermenService, RegistrationError, type Activity, type ProfileView } from "../services/fishermenService"
 import {
   currentYear, HAZARD_OPTIONS, loadAnswers, saveAnswers, validateAnswers, type HazardKey, type ProfileAnswers,
 } from "../lib/profile"
@@ -143,6 +144,7 @@ function ProfileForm() {
   const [a, setA] = useState<Partial<ProfileAnswers>>(savedAnswers ?? DEFAULTS)
   const [errors, setErrors] = useState<string[]>([])
   const [done, setDone] = useState(false)
+  const [loggedIn, setLoggedIn] = useState(false)
   const [phone, setPhone] = useState("")
   const [consent, setConsent] = useState(Boolean(registration))
   const [sending, setSending] = useState(false)
@@ -228,6 +230,22 @@ function ProfileForm() {
     )
   }
 
+  if (loggedIn) {
+    return (
+      <AppShell title="Profil">
+        <div className="flex flex-col items-center text-center gap-4 pt-10">
+          <ShieldCheck className="w-20 h-20 text-emerald-600" aria-hidden />
+          <h1 className="text-3xl font-black">Anda sudah masuk</h1>
+          <p className="text-lg max-w-sm">
+            Profil Anda (nomor ••••{registration?.phoneLast4}) dipakai di HP ini. HP lain yang sudah Anda pakai tetap bisa dipakai.
+          </p>
+          <Link to="/lapor" className="w-full max-w-sm min-h-14 flex items-center justify-center rounded-2xl bg-orange-600 text-white text-lg font-bold">Lapor tanda alam</Link>
+          <Link to="/" className="w-full max-w-sm min-h-14 flex items-center justify-center rounded-2xl bg-sky-900 text-white text-lg font-bold">Kembali ke beranda</Link>
+        </div>
+      </AppShell>
+    )
+  }
+
   if (done) {
     return (
       <AppShell title="Profil">
@@ -271,6 +289,8 @@ function ProfileForm() {
           </p>
           {PRIVACY_NOTE}
         </div>
+
+        {!editing && <LoginBox onDone={() => setLoggedIn(true)} />}
 
         <div id="q-phone" className={`rounded-2xl p-3 ${err("phone") ? "bg-red-50 ring-2 ring-red-500" : ""}`}>
           <label htmlFor="in-phone" className="flex items-center gap-2 text-lg font-bold mb-2">
@@ -372,6 +392,56 @@ function ProfileForm() {
  * What he has done in SAMUDRA (his own data). It explains why the app keeps adapting to him;
  * the resulting category is deliberately not shown.
  */
+/**
+ * "Sudah pernah daftar? Masuk" (30 Nov 2026): on a new phone, his WhatsApp number is enough to use his
+ * existing registration and answers again, without the form; his other phones stay logged in.
+ */
+function LoginBox({ onDone }: { onDone: () => void }) {
+  const [, setHome] = useHomeBeach()
+  const [open, setOpen] = useState(false)
+  const [phone, setPhone] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+  const login = async () => {
+    if (!normalizePhone(phone)) { setMsg("Nomor belum benar. Tulis seperti 0812 3456 7890."); return }
+    setBusy(true)
+    setMsg(null)
+    try {
+      const r = await fishermenService.login(phone)
+      if (r.fisherman.profile) saveAnswers(r.fisherman.profile as unknown as ProfileAnswers)
+      setHome(r.fisherman.homeBeach as BeachLocation)
+      saveRegistration({ token: r.token, fishermanId: r.fisherman.id, phoneLast4: r.fisherman.phoneLast4, homeBeach: r.fisherman.homeBeach, phone: normalizePhone(phone) ?? undefined })
+      onDone()
+    } catch (err) {
+      setMsg(err instanceof RegistrationError && err.code === "not_registered"
+        ? "Nomor ini belum terdaftar. Silakan daftar dengan formulir di bawah."
+        : err instanceof TypeError || !navigator.onLine ? "Belum ada sinyal. Coba lagi nanti." : err instanceof Error ? err.message : "Gagal masuk")
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="rounded-2xl border-2 border-sky-200 bg-sky-50 p-4">
+      {!open ? (
+        <button onClick={() => setOpen(true)} className="w-full min-h-12 text-left text-lg font-bold text-sky-900">
+          Sudah pernah daftar di HP lain? <span className="underline">Masuk</span>
+        </button>
+      ) : (
+        <div className="space-y-3">
+          <label htmlFor="in-login-phone" className="block text-lg font-bold">Masuk dengan nomor WhatsApp Anda</label>
+          <input id="in-login-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)}
+            placeholder="contoh: 0812 3456 7890" className="w-full min-h-14 rounded-xl border-2 border-gray-300 px-4 text-xl" />
+          {msg && <p className="text-base text-red-700" role="alert">{msg}</p>}
+          <button onClick={login} disabled={busy} className="w-full min-h-14 rounded-2xl bg-sky-900 text-white text-lg font-bold disabled:opacity-60">
+            {busy ? "Memeriksa…" : "Masuk"}
+          </button>
+          <p className="text-base text-gray-600">Profil dan jawaban Anda tetap sama. HP lain yang sudah Anda pakai tetap bisa dipakai.</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function ActivityCard({ token }: { token: string }) {
   const [act, setAct] = useState<Activity | null>(null)
   const [view, setView] = useState<ProfileView | null>(null)

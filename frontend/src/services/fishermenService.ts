@@ -90,6 +90,16 @@ export const fishermenService = {
     return json<{ ok: true; fisherman: PublicFisherman; token: string; created: boolean }>(res)
   },
 
+  /** "Masuk" (30 Nov 2026): a registered number logs in on this phone; his other phones stay logged in. */
+  async login(phone: string) {
+    const res = await fetch(`${API_BASE_URL}/api/fishermen/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone }),
+    })
+    return json<{ ok: true; fisherman: PublicFisherman; token: string }>(res)
+  },
+
   async update(token: string, patch: { homeBeach?: BeachLocation; profile?: ProfileAnswers }) {
     const res = await fetch(`${API_BASE_URL}/api/fishermen/me`, {
       method: "PUT",

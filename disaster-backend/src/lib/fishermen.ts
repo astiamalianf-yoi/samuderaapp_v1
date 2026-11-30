@@ -3,7 +3,7 @@ import { createHash, createHmac, randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { initDb as getDb } from "../db";
 // initDb() returns the open database (and opens it on first use, e.g. in tests).
-import { fishermanClassHistory, fishermen, incidents, waHeld } from "../db/schema";
+import { fishermanClassHistory, fishermanDevices, fishermen, incidents, waHeld } from "../db/schema";
 import { ALLOWED_BEACH_LOCATIONS } from "../types";
 import { parseAnswers, type ProfileAnswers } from "./adaptive-profile";
 
@@ -57,7 +57,8 @@ const isBeach = (v: unknown): v is string => typeof v === "string" && (ALLOWED_B
 
 /**
  * Registers a fisherman, or updates him when the number is already registered (e.g. new phone,
- * reinstalled app). A new token is issued each time; older tokens stop working.
+ * reinstalled app). Each phone gets its own token, and the phones he used before stay logged in
+ * (30 Nov 2026: like a normal app, he can move between phones).
  */
 /** WhatsApp reports sent from this number before he registered join his history. */
 function linkHeld(fishermanId: string, hash: string) {
@@ -85,9 +86,10 @@ export async function registerFisherman(input: RegisterInput): Promise<RegisterR
 
 	if (existing) {
 		db.update(fishermen)
-			.set({ homeBeach: input.homeBeach, profile, tokenHash: tokenHash(token), consentAt: now, updatedAt: now })
+			.set({ homeBeach: input.homeBeach, profile, consentAt: now, updatedAt: now })
 			.where(eq(fishermen.id, existing.id))
 			.run();
+		addDevice(existing.id, token);
 		linkHeld(existing.id, hash);
 		const updated = db.select().from(fishermen).where(eq(fishermen.id, existing.id)).get()!;
 		return { ok: true, fisherman: toPublic(updated), token, created: false };
@@ -109,9 +111,34 @@ export async function registerFisherman(input: RegisterInput): Promise<RegisterR
 	return { ok: true, fisherman: toPublic(row), token, created: true };
 }
 
+/** A new login for one more phone of this fisherman. */
+function addDevice(fishermanId: string, token: string) {
+	getDb().insert(fishermanDevices).values({ fishermanId, tokenHash: tokenHash(token) }).run();
+}
+
 export function findFishermanByToken(token: string | null | undefined): Fisherman | null {
 	if (!token || token.length < 20) return null;
-	return getDb().select().from(fishermen).where(eq(fishermen.tokenHash, tokenHash(token))).get() ?? null;
+	const db = getDb();
+	const h = tokenHash(token);
+	const own = db.select().from(fishermen).where(eq(fishermen.tokenHash, h)).get();
+	if (own) return own;
+	const dev = db.select({ id: fishermanDevices.fishermanId }).from(fishermanDevices).where(eq(fishermanDevices.tokenHash, h)).get();
+	return dev ? (db.select().from(fishermen).where(eq(fishermen.id, dev.id)).get() ?? null) : null;
+}
+
+/**
+ * "Masuk" (30 Nov 2026): a registered number logs in on this phone with his saved home beach and
+ * answers, without filling in the form again; his other phones stay logged in. Like registering,
+ * only the number is needed (no code), as decided for the field study.
+ */
+export function loginFisherman(phone: unknown): { ok: true; fisherman: PublicFisherman; token: string } | { ok: false; error: "invalid_phone" | "not_registered" } {
+	const digits = normalizePhone(typeof phone === "string" ? phone : null);
+	if (!digits) return { ok: false, error: "invalid_phone" };
+	const f = getDb().select().from(fishermen).where(eq(fishermen.phoneHash, phoneHash(digits))).get();
+	if (!f) return { ok: false, error: "not_registered" };
+	const token = randomBytes(32).toString("base64url");
+	addDevice(f.id, token);
+	return { ok: true, fisherman: toPublic(f), token };
 }
 
 export function findFishermanByPhone(raw: string | null | undefined): Fisherman | null {
@@ -164,6 +191,7 @@ export function deleteFishermanIdentity(f: Fisherman): void {
 	db.transaction((tx) => {
 		tx.delete(waHeld).where(eq(waHeld.phoneHash, f.phoneHash)).run();
 		tx.delete(fishermanClassHistory).where(eq(fishermanClassHistory.fishermanId, f.id)).run();
+		tx.delete(fishermanDevices).where(eq(fishermanDevices.fishermanId, f.id)).run();
 		tx.update(incidents).set({ latitude: null, longitude: null }).where(eq(incidents.fishermanId, f.id)).run();
 		tx.update(fishermen)
 			.set({

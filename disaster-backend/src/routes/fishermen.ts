@@ -2,7 +2,7 @@ import { and, eq, gte, sql } from "drizzle-orm";
 import { initDb as getDb } from "../db";
 import { fishermanReports } from "../db/schema";
 import { Hono } from "hono";
-import { deleteFishermanIdentity, findFishermanByToken, registerFisherman, toPublic, updateFisherman } from "../lib/fishermen";
+import { deleteFishermanIdentity, findFishermanByToken, loginFisherman, registerFisherman, toPublic, updateFisherman } from "../lib/fishermen";
 import { currentEffectiveProfile, loadActivity } from "../lib/adaptive-profile";
 import { classIsStale, profileView, profileViewEnabled } from "../lib/profile-view";
 import { recordClass } from "../lib/class-history";
@@ -39,6 +39,26 @@ route.post("/fishermen/register", async (c) => {
 	const row = findFishermanByToken(res.token);
 	if (row) await recordClass(row, res.created ? "registration" : "re-registration");
 	return c.json({ ok: true, fisherman: res.fisherman, token: res.token, created: res.created }, res.created ? 201 : 200);
+});
+
+/**
+ * POST /api/fishermen/login { phone } -> { ok, fisherman, token } (30 Nov 2026): a registered number
+ * logs in on one more phone with his saved profile; 404 not_registered when the number is new.
+ * At most 30 tries per IP and hour, so numbers cannot be guessed in bulk.
+ */
+route.post("/fishermen/login", async (c) => {
+	const body = await c.req.json<Record<string, unknown>>().catch(() => null);
+	const key = `login-tries:${getClientIp(c.req.header("x-forwarded-for"))}`;
+	const n = await redis.incr(key).catch(() => 0);
+	if (n === 1) await redis.expire(key, 3600).catch(() => undefined);
+	if (n > 30) return c.json({ ok: false, error: "too_many", message: "Terlalu banyak percobaan. Coba lagi nanti." }, 429);
+	const res = loginFisherman(body?.phone);
+	if (!res.ok) {
+		return res.error === "not_registered"
+			? c.json({ ok: false, error: "not_registered", message: "Nomor ini belum terdaftar. Silakan daftar dulu." }, 404)
+			: c.json({ ok: false, error: res.error, message: ERRORS.invalid_phone }, 422);
+	}
+	return c.json({ ok: true, fisherman: res.fisherman, token: res.token });
 });
 
 /** GET /api/fishermen/me (X-Fisherman-Token) */

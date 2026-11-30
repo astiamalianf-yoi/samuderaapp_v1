@@ -78,3 +78,31 @@ describe("Daftar (Profil page)", () => {
     expect(reg.phone).toBe("6281234567890")
   })
 })
+
+describe("Masuk on another phone (30 Nov 2026)", () => {
+  it("a registered number logs in with his saved beach and answers, without the form", async () => {
+    const profile = { birth_year: 1980, fishing_start_year: 1998, lik_start_year: 1998, fishing_role: 1, head_of_community: 0, fishing_duration: 1,
+      hazards: ["angin_kencang"], disaster_interaction: 3, lik_combination_count: 3, usage_frequency_min: 4, usage_frequency_max: 8 }
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({
+      ok: true, token: "d".repeat(43), fisherman: { id: "f9", phoneLast4: "7890", homeBeach: "pantai_lhoknga", profile },
+    }), { status: 200 }))
+    render(<MemoryRouter><ProfilePage /></MemoryRouter>)
+    fireEvent.click(screen.getByRole("button", { name: /Sudah pernah daftar di HP lain/ }))
+    fireEvent.change(screen.getByLabelText("Masuk dengan nomor WhatsApp Anda"), { target: { value: "0812 3456 7890" } })
+    fireEvent.click(screen.getByRole("button", { name: "Masuk" }))
+    await waitFor(() => expect(screen.getByText("Anda sudah masuk")).toBeTruthy())
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/api\/fishermen\/login$/)
+    expect(loadRegistration()).toMatchObject({ token: "d".repeat(43), fishermanId: "f9", homeBeach: "pantai_lhoknga", phone: "6281234567890" })
+    expect(localStorage.getItem(HOME_BEACH_KEY)).toBe("pantai_lhoknga")
+  })
+
+  it("a number that is not registered is told to use the form below", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ ok: false, error: "not_registered" }), { status: 404 }))
+    render(<MemoryRouter><ProfilePage /></MemoryRouter>)
+    fireEvent.click(screen.getByRole("button", { name: /Sudah pernah daftar di HP lain/ }))
+    fireEvent.change(screen.getByLabelText("Masuk dengan nomor WhatsApp Anda"), { target: { value: "0899 0000 0000" } })
+    fireEvent.click(screen.getByRole("button", { name: "Masuk" }))
+    await waitFor(() => expect(screen.getByText(/Nomor ini belum terdaftar/)).toBeTruthy())
+    expect(loadRegistration()).toBeNull()
+  })
+})

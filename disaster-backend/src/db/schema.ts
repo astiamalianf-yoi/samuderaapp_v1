@@ -198,3 +198,15 @@ export const warningLevelHistory = sqliteTable("warning_level_history", {
 	simulated: integer("simulated", { mode: "boolean" }).notNull().default(false),
 	createdAt: text("created_at").default(sql`(datetime('now'))`).notNull(),
 });
+
+/**
+ * One login per phone (30 Nov 2026): a fisherman can use SAMUDRA on several phones at once.
+ * fishermen.token_hash is the phone he registered on; every other phone ("Masuk" with his number,
+ * or registering the same number again) gets a row here. Deleting his data removes them all.
+ */
+export const fishermanDevices = sqliteTable("fisherman_devices", {
+	id: integer("id").primaryKey({ autoIncrement: true }),
+	fishermanId: text("fisherman_id").notNull().references(() => fishermen.id, { onDelete: "cascade" }),
+	tokenHash: text("token_hash").notNull(),
+	createdAt: text("created_at").default(sql`(datetime('now'))`).notNull(),
+});
