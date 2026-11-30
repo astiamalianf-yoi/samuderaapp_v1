@@ -88,6 +88,9 @@ export type WarningStrategy = {
 	behavioral_class: 0 | 1;
 	behavioral_label: "Actionable" | "Inaction";
 	behavioral_source: "random_forest" | "beach_profile";
+	/** Registered fisherman: the sign with his highest probability of acting decides the class. */
+	deciding_sign?: string | null;
+	deciding_probability?: number | null;
 };
 
 /**

@@ -323,11 +323,20 @@ class InferenceEngine:
         # ---- Overall strategy for the beach alert.
         # A High-trust sign is the reliable basis for a direct alert, so when any High-trust sign is
         # present the decision is taken on the High-trust signs; otherwise on the Low-trust signs.
-        # Within the chosen tier, the more intensive strategy (Inaction class) wins.
+        # Within the chosen tier, a registered fisherman's class is the class of the sign with the
+        # highest probability of acting (Warning Strategy Matrix, 30 Nov 2026): he saw all the signs,
+        # and the sign he is most likely to act on drives what he does. Without probabilities
+        # (beach alert: community majority or beach profile) the more intensive class (Inaction) wins.
+        deciding_sign, deciding_p = None, None
         if signs:
             tier = "High" if any(s["trust_tier"] == "High" for s in signs) else "Low"
             in_tier = [s for s in signs if s["trust_tier"] == tier]
-            cls = 0 if any(s["behavioral_class"] == 0 for s in in_tier) else 1
+            probs = [s["probability_actionable"] for s in in_tier]
+            if all(isinstance(p, (int, float)) for p in probs):
+                best = max(in_tier, key=lambda s: s["probability_actionable"])
+                cls, deciding_sign, deciding_p = best["behavioral_class"], best["code"], best["probability_actionable"]
+            else:
+                cls = 0 if any(s["behavioral_class"] == 0 for s in in_tier) else 1
             strategy_code = MATRIX[(tier, cls)]
             basis = in_tier
         else:
@@ -385,6 +394,8 @@ class InferenceEngine:
                 "trust_tier": tier,
                 "behavioral_class": cls,
                 "behavioral_label": None if cls is None else ("Actionable" if cls == 1 else "Inaction"),
+                "deciding_sign": deciding_sign,
+                "deciding_probability": deciding_p,
                 "behavioral_source": "random_forest" if profile
                     else ("community_majority" if any(s["behavioral_source"] == "community_majority" for s in basis) else "beach_profile"),
             },

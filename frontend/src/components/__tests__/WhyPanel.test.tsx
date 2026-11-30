@@ -47,4 +47,13 @@ describe("Mengapa ada peringatan ini?", () => {
     await waitFor(() => expect(screen.getByText("Menghadapi kejadian angin kencang di laut")).toBeTruthy())
     expect(document.body.textContent).not.toMatch(/actionable|inaction/i)
   })
+  it("several signs: names the sign with his highest probability (30 Nov 2026)", () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ ok: true, fisherman: { id: "f" }, activity: {} })))
+    const two = { ...event, ml: { ...event.ml, signs: [{ code: "Wn-1", trust_tier: "High", ranked: true }, { code: "Wn-2", trust_tier: "High", ranked: true }] } } as unknown as ActiveWarningEvent
+    const st = { ...(strat(1, "STANDARD", "Peringatan Standar", "random_forest") as object), deciding_sign: "Wn-1", deciding_probability: 0.67 }
+    const personal = { ok: true, active: true, warning_strategy: st } as unknown as PersonalWarningResponse
+    render(<MemoryRouter><WhyPanel event={two} personal={personal} token={"t".repeat(43)} /></MemoryRouter>)
+    expect(screen.getByText(/Untuk tanda Awan turun \(peluang Anda 67%, tertinggi dari tanda yang dilaporkan\), profil Anda/)).toBeTruthy()
+    expect(screen.getByText("mendukung")).toBeTruthy()
+  })
 })

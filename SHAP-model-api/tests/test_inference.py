@@ -116,6 +116,23 @@ class TestWarningStrategyMatrix:
         assert r["warning_strategy"]["trust_tier"] == "High"
         assert r["warning_strategy"]["code"] == "STANDARD"
 
+    @pytest.mark.parametrize("p1,p2,cls,deciding", [
+        (0.67, 0.35, 1, "Wn-1"),   # 30 Nov 2026 UAT: Awan turun 67%, Awan bergumpal 35% -> Standard
+        (0.40, 0.62, 1, "Wn-2"),
+        (0.55, 0.18, 0, "Wn-1"),   # both below .60 -> Extra Warning
+    ])
+    def test_mixed_class_same_tier_uses_highest_probability(self, engine, monkeypatch, p1, p2, cls, deciding):
+        # Two High signs: the sign with the highest probability of acting decides the class
+        # (Warning Strategy Matrix, 30 Nov 2026).
+        probs = {"Wn-1": p1, "Wn-2": p2}
+        monkeypatch.setattr(engine, "predict_proba_for_sign", lambda feats, sign: probs[sign])
+        r = run(engine, ["wn-1", "wn-2"], profile=SAFE_PROFILE)
+        ws = r["warning_strategy"]
+        assert ws["trust_tier"] == "High"
+        assert ws["deciding_sign"] == deciding
+        assert ws["behavioral_class"] == cls
+        assert ws["code"] == ("STANDARD" if cls == 1 else "EXTRA_WARNING")
+
     def test_inaction_action_guide_is_protective(self, engine):
         # Wn-2's most frequent response is "be cautious"; the action guide must still be protective.
         r = run(engine, ["wn-2"], profile=UNSAFE_PROFILE)

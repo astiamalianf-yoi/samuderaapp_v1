@@ -19,6 +19,17 @@ const LEVEL_WORD: Record<string, string> = {
 }
 const levelWord = (v: unknown) => LEVEL_WORD[String(v ?? "").toUpperCase()] ?? String(v ?? "")
 
+/** "Untuk tanda Awan turun (peluang Anda 67%, tertinggi dari tanda yang dilaporkan), " — several signs:
+ *  the sign with his highest probability decides (Warning Strategy Matrix, 30 Nov 2026). */
+function decidingText(strategy: { deciding_sign?: string | null; deciding_probability?: number | null }, nSigns: number): string {
+  const code = strategy.deciding_sign
+  if (!code) return "Untuk tanda ini, "
+  const name = getSign(code)?.short ?? code
+  const p = typeof strategy.deciding_probability === "number" ? `${Math.round(strategy.deciding_probability * 100)}%` : null
+  if (nSigns > 1) return `Untuk tanda ${name}${p ? ` (peluang Anda ${p}, tertinggi dari tanda yang dilaporkan)` : ""}, `
+  return `Untuk tanda ini${p ? ` (peluang Anda ${p})` : ""}, `
+}
+
 /**
  * "Mengapa peringatan ini?" — signs and their trust, how the warning was chosen, BMKG cross-check.
  * When the card shows his personal warning ("Untuk Anda"), the panel explains that one: his strategy
@@ -78,7 +89,8 @@ export function WhyPanel({ event, personal = null, token = null }: {
           <h4 className="font-bold mb-1">Cara peringatan dipilih</h4>
           {isPersonal ? (
             <p className="text-sm leading-relaxed">
-              Tanda: <b>{strategy.trust_tier === "High" ? "sangat dipercaya" : "kurang dipercaya"}</b>. Untuk tanda ini, profil Anda:{" "}
+              Tanda: <b>{strategy.trust_tier === "High" ? "sangat dipercaya" : "kurang dipercaya"}</b>.{" "}
+              {decidingText(strategy, signs.length)}profil Anda:{" "}
               <b>{strategy.behavioral_class === 1 ? "mendukung" : "perlu perhatian"}</b>. Maka peringatan untuk Anda: <b>{strategy.label_id}</b>.
             </p>
           ) : (
