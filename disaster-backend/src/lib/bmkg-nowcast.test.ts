@@ -120,3 +120,26 @@ describe("BMKG text in WhatsApp", () => {
 		expect(formatNowcastWhatsApp(w, ["pantai_lampuuk"], [], true)).toContain("Berlaku sampai 04.00 WIB");
 	});
 });
+
+describe("noteGroupLevel (Lampuuk, 1 Dec 2026)", () => {
+	const { noteGroupLevel, nowcastNews } = require("./bmkg-nowcast");
+	function store(init: Record<string, string>) {
+		const m = new Map(Object.entries(init));
+		return { m, get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => (m.set(k, v), "OK") };
+	}
+	test("a report that already sent BAHAYA stops a BMKG re-issue from sending it again", async () => {
+		const now = Date.now();
+		const w = { event: "Hujan Lebat dan Petir", expires: now + 3 * 3600_000 };
+		const s = store({ "bmkg:nowcast:last:pantai_lampuuk": JSON.stringify({ ...w, level: "SIAGA" }) });
+		expect(nowcastNews(w, "EKSTREM", JSON.parse(s.m.get("bmkg:nowcast:last:pantai_lampuuk")!), now)).toBe("escalated");
+		await noteGroupLevel("pantai_lampuuk", "EKSTREM", s as never);
+		const last = JSON.parse(s.m.get("bmkg:nowcast:last:pantai_lampuuk")!);
+		expect(last.level).toBe("EKSTREM");
+		expect(nowcastNews(w, "EKSTREM", last, now)).toBeNull();
+	});
+	test("does nothing without an active BMKG warning", async () => {
+		const s = store({});
+		await noteGroupLevel("pantai_lampuuk", "EKSTREM", s as never);
+		expect(s.m.size).toBe(0);
+	});
+});

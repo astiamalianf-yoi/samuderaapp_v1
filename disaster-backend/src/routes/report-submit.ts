@@ -10,6 +10,7 @@ import { logFishermanReport } from "../lib/adaptive-profile";
 import { recordClass } from "../lib/class-history";
 import { claimNotify, notifyDecision } from "../lib/notify-gate";
 import { groupAlertFor } from "../lib/group-alert";
+import { noteGroupLevel } from "../lib/bmkg-nowcast";
 import { processReport, getActiveWarning, setActiveWarning, getReportTimeRange, resetQueues, reporterKeyFor, countReporters,
 	reportersOf } from "../lib/crowdsource";
 import { persistReport, persistShapPrediction } from "../lib/bmkg";
@@ -272,6 +273,7 @@ route.get("/report/submit", async (c) => {
 		// Same wording as the app card and as warnings raised from the app (15 Nov 2026).
 		const alertText = await groupAlertFor(beachLocation, alertEvent as Record<string, any>, timeRange?.firstReportAt || serverTimestamp);
 		await sendOpenClawBeachAlert(beachLocation, alertText);
+		await noteGroupLevel(beachLocation, reassuranceFinalLevel);
 		console.log("[report-submit] sent WhatsApp alert broadcast");
 	}
 

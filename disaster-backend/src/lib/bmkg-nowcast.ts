@@ -247,6 +247,25 @@ export function formatNowcastWhatsApp(w: NowcastWarning, beaches: string[], esca
 type LastSent = { event: string; expires: number | null; level: string };
 
 /**
+ * A fishermen's report already sent the group the current card at this level (e.g. BAHAYA when
+ * BMKG and the fishermen agree). Record it, so a later BMKG re-issue of the same warning is not
+ * announced again as an escalation (two identical BAHAYA messages, Lampuuk, 1 Dec 2026).
+ */
+export async function noteGroupLevel(beach: string, level: string, store: Pick<typeof redis, "get" | "set"> = redis) {
+	try {
+		const raw = await store.get(LAST_KEY(beach));
+		if (!raw) return;
+		const last = JSON.parse(raw) as LastSent;
+		if (last.expires !== null && last.expires <= Date.now()) return;
+		const lv = String(level).toUpperCase();
+		if (lv === last.level) return;
+		await store.set(LAST_KEY(beach), JSON.stringify({ ...last, level: lv }), { KEEPTTL: true } as never);
+	} catch {
+		/* never block a report */
+	}
+}
+
+/**
  * Whether a warning is news for a beach compared with what was last broadcast there:
  * "new" (another event, or the earlier one has ended), "extended" (same event, later end time),
  * "escalated" (same event, now BAHAYA), or null (a re-issue that changes nothing, or a
