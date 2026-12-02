@@ -1,9 +1,6 @@
-import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { CheckCircle2, AlertTriangle } from "lucide-react"
 import type { ActiveWarningEvent, PersonalWarningResponse } from "../types/api"
-import { fishermenService, type ProfileView } from "../services/fishermenService"
-import { TopReasons } from "./ProfileReasons"
 import { getSign, TIER_LABEL } from "../constants/signs"
 import { getBeachMeta } from "../constants/observationData"
 import type { BeachLocation } from "../types/api"
@@ -36,9 +33,10 @@ function decidingText(strategy: { deciding_sign?: string | null; deciding_probab
  * and the answers that matter most in his profile (as on Profil), not the beach's survey profile,
  * so card and explanation never disagree (UAT 14 Nov 2026). Otherwise: the beach warning.
  */
-export function WhyPanel({ event, personal = null, token = null }: {
+export function WhyPanel({ event, personal = null }: {
   event: ActiveWarningEvent
   personal?: PersonalWarningResponse | null
+  /** Not used any more (the profile factors are on Profil only); kept so callers need not change. */
   token?: string | null
 }) {
   const signs = event.ml?.signs ?? []
@@ -47,13 +45,6 @@ export function WhyPanel({ event, personal = null, token = null }: {
   const profile = isPersonal ? undefined : event.ml?.explanation?.community_profile
   const re = event.reassurance
   const strategy = personal?.warning_strategy ?? event.ml?.warning_strategy
-  const [view, setView] = useState<ProfileView | null>(null)
-  useEffect(() => {
-    if (!isPersonal || !token) return
-    let cancelled = false
-    fishermenService.me(token).then((r) => { if (!cancelled) setView(r.profile_view ?? null) }).catch(() => undefined)
-    return () => { cancelled = true }
-  }, [isPersonal, token])
 
   return (
     <div className="space-y-5 text-base">
@@ -105,8 +96,11 @@ export function WhyPanel({ event, personal = null, token = null }: {
 
       {isPersonal && (
         <section className="space-y-2" data-testid="why-personal">
-          {view && <TopReasons view={view} title="Yang paling memengaruhi profil Anda:" />}
-          <Link to="/profil" className="inline-block text-sm font-semibold text-sky-800 underline">Lihat profil Anda</Link>
+          {/* The full profile (factors, answers) is on Profil; the card only links to it (2 Dec 2026). */}
+          <p className="text-sm">
+            Rincian profil Anda ada di halaman Profil.{" "}
+            <Link to="/profil" className="font-semibold text-sky-800 underline">Lihat profil Anda</Link>
+          </p>
         </section>
       )}
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { WhyPanel } from "../WhyPanel"
 import type { ActiveWarningEvent, PersonalWarningResponse } from "../../types/api"
@@ -44,7 +44,8 @@ describe("Mengapa ada peringatan ini?", () => {
     expect(screen.queryByText("Peringatan Standar")).toBeNull()
     expect(screen.queryByText("Faktor paling berpengaruh")).toBeNull()
     expect(screen.queryByText(/Kebiasaan nelayan/)).toBeNull()
-    await waitFor(() => expect(screen.getByText("Menghadapi kejadian angin kencang di laut")).toBeTruthy())
+    expect(screen.queryByText("Menghadapi kejadian angin kencang di laut")).toBeNull() // factors are on Profil only
+    expect(screen.getByText("Lihat profil Anda")).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/actionable|inaction/i)
   })
   it("several signs: names the sign with his highest probability (30 Nov 2026)", () => {
