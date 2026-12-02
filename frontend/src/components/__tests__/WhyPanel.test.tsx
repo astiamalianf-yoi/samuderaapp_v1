@@ -26,7 +26,7 @@ describe("Mengapa ada peringatan ini?", () => {
   it("beach warning: explains the community decision", () => {
     render(<MemoryRouter><WhyPanel event={event} /></MemoryRouter>)
     expect(screen.getByText(/komunitas pantai ini/)).toBeTruthy()
-    expect(screen.getByText("Peringatan Standar")).toBeTruthy()
+    expect(screen.getByText("Peringatan standar")).toBeTruthy()
     expect(screen.getByText("Faktor paling berpengaruh")).toBeTruthy()
     expect(screen.getByText("AMAN")).toBeTruthy() // BMKG "LOW" shown as AMAN
     expect(screen.queryByText("LOW")).toBeNull()
@@ -40,8 +40,8 @@ describe("Mengapa ada peringatan ini?", () => {
     render(<MemoryRouter><WhyPanel event={event} personal={personal} token={"t".repeat(43)} /></MemoryRouter>)
     expect(screen.getByText(/Untuk tanda ini, profil Anda/)).toBeTruthy()
     expect(screen.getByText("perlu perhatian")).toBeTruthy()
-    expect(screen.getByText("Peringatan Ekstra + Panduan Aksi")).toBeTruthy()
-    expect(screen.queryByText("Peringatan Standar")).toBeNull()
+    expect(screen.getByText("Peringatan ekstra + panduan aksi")).toBeTruthy()
+    expect(screen.queryByText("Peringatan standar")).toBeNull()
     expect(screen.queryByText("Faktor paling berpengaruh")).toBeNull()
     expect(screen.queryByText(/Kebiasaan nelayan/)).toBeNull()
     expect(screen.queryByText("Menghadapi kejadian angin kencang di laut")).toBeNull() // factors are on Profil only
@@ -54,7 +54,19 @@ describe("Mengapa ada peringatan ini?", () => {
     const st = { ...(strat(1, "STANDARD", "Peringatan Standar", "random_forest") as object), deciding_sign: "Wn-1", deciding_probability: 0.67 }
     const personal = { ok: true, active: true, warning_strategy: st } as unknown as PersonalWarningResponse
     render(<MemoryRouter><WhyPanel event={two} personal={personal} token={"t".repeat(43)} /></MemoryRouter>)
-    expect(screen.getByText(/Untuk tanda Awan turun \(peluang Anda 67%, tertinggi dari tanda yang dilaporkan\), profil Anda/)).toBeTruthy()
+    expect(screen.getByText(/Untuk tanda Awan turun, peluang Anda dalam merespon peringatan 67% \(tertinggi dari tanda yang dilaporkan\), profil Anda/)).toBeTruthy()
     expect(screen.getByText("mendukung")).toBeTruthy()
+  })
+  it("one sign: probability sentence; Integrasi dengan BMKG shows the LIK level, not Actionable (2 Dec 2026)", () => {
+    const one = { ...event, ml: { ...event.ml, lik_risk_level: "WASPADA", signs: [{ code: "Wn-4", trust_tier: "Low", ranked: true }] },
+      reassurance: { agreed: false, shapRisk: "ACTIONABLE", bmkgRisk: "LOW", finalLevel: "WASPADA" } } as unknown as ActiveWarningEvent
+    const st = { ...(strat(1, "ENHANCED_MONITORING", "Pantau Tanda Alam Lebih Lanjut", "random_forest") as object), trust_tier: "Low", deciding_sign: "Wn-4", deciding_probability: 0.66 }
+    render(<MemoryRouter><WhyPanel event={one} personal={{ ok: true, active: true, warning_strategy: st } as unknown as PersonalWarningResponse} /></MemoryRouter>)
+    expect(screen.getByText(/Untuk tanda ini, peluang Anda dalam merespon peringatan 66%, profil Anda/)).toBeTruthy()
+    expect(screen.getByText("Pantau tanda alam lebih lanjut")).toBeTruthy()
+    expect(screen.getByText("Integrasi dengan BMKG")).toBeTruthy()
+    expect(screen.getByText("Tanda alam dan BMKG berbeda")).toBeTruthy()
+    expect(screen.queryByText("ACTIONABLE")).toBeNull()
+    expect(screen.getAllByText("WASPADA").length).toBe(2) // Tanda alam and Hasil
   })
 })

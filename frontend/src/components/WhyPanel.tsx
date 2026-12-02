@@ -16,15 +16,31 @@ const LEVEL_WORD: Record<string, string> = {
 }
 const levelWord = (v: unknown) => LEVEL_WORD[String(v ?? "").toUpperCase()] ?? String(v ?? "")
 
-/** "Untuk tanda Awan turun (peluang Anda 67%, tertinggi dari tanda yang dilaporkan), " — several signs:
- *  the sign with his highest probability decides (Warning Strategy Matrix, 30 Nov 2026). */
+/** "Untuk tanda ini, peluang Anda dalam merespon peringatan 66%, " (2 Dec 2026). Several signs: the sign
+ *  with his highest probability decides (Warning Strategy Matrix, 30 Nov 2026). */
 function decidingText(strategy: { deciding_sign?: string | null; deciding_probability?: number | null }, nSigns: number): string {
   const code = strategy.deciding_sign
-  if (!code) return "Untuk tanda ini, "
-  const name = getSign(code)?.short ?? code
   const p = typeof strategy.deciding_probability === "number" ? `${Math.round(strategy.deciding_probability * 100)}%` : null
-  if (nSigns > 1) return `Untuk tanda ${name}${p ? ` (peluang Anda ${p}, tertinggi dari tanda yang dilaporkan)` : ""}, `
-  return `Untuk tanda ini${p ? ` (peluang Anda ${p})` : ""}, `
+  if (!code || !p) return "Untuk tanda ini, "
+  if (nSigns > 1) {
+    const name = getSign(code)?.short ?? code
+    return `Untuk tanda ${name}, peluang Anda dalam merespon peringatan ${p} (tertinggi dari tanda yang dilaporkan), `
+  }
+  return `Untuk tanda ini, peluang Anda dalam merespon peringatan ${p}, `
+}
+
+/** "Pantau Tanda Alam Lebih Lanjut" -> "Pantau tanda alam lebih lanjut" inside a sentence. */
+const sentenceCase = (v: string) => (v ? v.charAt(0).toUpperCase() + v.slice(1).toLowerCase() : v)
+
+/** The fishermen's (LIK) level as in the Warning Strategy Matrix: AMAN / WASPADA / SIAGA, never Actionable/Inaction. */
+function likWord(event: ActiveWarningEvent, shapRisk: unknown): string {
+  const lv = String(event.ml?.lik_risk_level ?? "").toUpperCase()
+  if (lv === "WASPADA" || lv === "SIAGA") return lv
+  if (lv === "NORMAL") return "AMAN"
+  const signs = event.ml?.signs ?? []
+  if (signs.length) return signs.some((x) => x.trust_tier === "High") ? "SIAGA" : "WASPADA"
+  const w = LEVEL_WORD[String(shapRisk ?? "").toUpperCase()]
+  return w ?? "—"
 }
 
 /**
@@ -82,13 +98,13 @@ export function WhyPanel({ event, personal = null }: {
             <p className="text-sm leading-relaxed">
               Tanda: <b>{strategy.trust_tier === "High" ? "sangat dipercaya" : "kurang dipercaya"}</b>.{" "}
               {decidingText(strategy, signs.length)}profil Anda:{" "}
-              <b>{strategy.behavioral_class === 1 ? "mendukung" : "perlu perhatian"}</b>. Maka peringatan untuk Anda: <b>{strategy.label_id}</b>.
+              <b>{strategy.behavioral_class === 1 ? "mendukung" : "perlu perhatian"}</b>. Maka peringatan untuk Anda: <b>{sentenceCase(strategy.label_id)}</b>.
             </p>
           ) : (
             <p className="text-sm leading-relaxed">
               Tanda: <b>{strategy.trust_tier === "High" ? "sangat dipercaya" : "kurang dipercaya"}</b>. Kebiasaan bertindak{" "}
               {strategy.behavioral_source === "community_majority" ? "sebagian besar nelayan terdaftar di pantai ini" : "komunitas pantai ini"}:{" "}
-              <b>{strategy.behavioral_class === 1 ? "biasanya bertindak" : "sering tidak bertindak"}</b>. Maka peringatan: <b>{strategy.label_id}</b>.
+              <b>{strategy.behavioral_class === 1 ? "biasanya bertindak" : "sering tidak bertindak"}</b>. Maka peringatan: <b>{sentenceCase(strategy.label_id)}</b>.
             </p>
           )}
         </section>
@@ -142,16 +158,16 @@ export function WhyPanel({ event, personal = null }: {
 
       {re && (
         <section>
-          <h4 className="font-bold mb-2">Dicek dengan BMKG</h4>
+          <h4 className="font-bold mb-2">Integrasi dengan BMKG</h4>
           <div className={`rounded-xl border p-3 ${re.agreed ? "bg-emerald-50 border-emerald-300" : "bg-amber-50 border-amber-300"} text-gray-900`}>
             <p className="flex items-center gap-2 font-semibold">
               {re.agreed ? <CheckCircle2 className="w-5 h-5 text-emerald-700" /> : <AlertTriangle className="w-5 h-5 text-amber-700" />}
               {String(re.finalLevel).toUpperCase() === "EKSTREM"
                 ? "Tanda alam dan BMKG sama-sama menunjukkan bahaya — level dinaikkan menjadi BAHAYA"
-                : re.agreed ? "Tanda alam dan BMKG sejalan" : "Tanda alam dan BMKG berbeda — level tertinggi dipakai"}
+                : re.agreed ? "Tanda alam dan BMKG sejalan" : "Tanda alam dan BMKG berbeda"}
             </p>
             <div className="grid grid-cols-3 gap-2 text-center mt-3 text-sm">
-              <div><p className="opacity-70">Tanda alam</p><p className="font-bold">{levelWord(re.shapRisk)}</p></div>
+              <div><p className="opacity-70">Tanda alam</p><p className="font-bold">{likWord(event, re.shapRisk)}</p></div>
               <div><p className="opacity-70">BMKG</p><p className="font-bold">{levelWord(re.bmkgRisk)}</p></div>
               <div><p className="opacity-70">Hasil</p><p className="font-bold">{levelWord(re.finalLevel)}</p></div>
             </div>
