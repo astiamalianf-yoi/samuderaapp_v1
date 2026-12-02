@@ -281,14 +281,14 @@ route.post("/report", async (c) => {
 			});
 			const savedPrediction = await persistShapPrediction({
 				reportId: savedReport.id,
-				riskLevel: result.lik_risk_level ?? result.community_characteristics ?? "Unknown",
+				riskLevel: likRiskLevel(result, triggeredCodes.length > 1),
 				communityCharacteristics: result.community_characteristics,
 				validatedSigns: result.triggered_lik_codes ?? triggeredCodes,
 				actions: result.action_recommendation ? [result.action_recommendation] : [],
 				rawResponse: result as unknown as Record<string, unknown>,
 			});
 			const reassured = await reassure(savedPrediction.id, savedReport.id, {
-				riskLevel: result.lik_risk_level ?? result.community_characteristics ?? "Unknown",
+				riskLevel: likRiskLevel(result, triggeredCodes.length > 1),
 				communityCharacteristics: result.community_characteristics,
 				validatedSigns: result.triggered_lik_codes ?? triggeredCodes,
 				actions: result.action_recommendation ? [result.action_recommendation] : [],

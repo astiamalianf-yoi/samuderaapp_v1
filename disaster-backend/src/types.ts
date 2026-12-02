@@ -100,6 +100,12 @@ export type WarningStrategy = {
  */
 export function likRiskLevel(result: MlResult, isMultisign: boolean): string {
 	if (result.lik_risk_level) return result.lik_risk_level;
+	// No level in the answer: the trust tier decides it (Warning Strategy Matrix: High -> SIAGA, Low -> WASPADA),
+	// never Actionable/Inaction, which is the fisherman's class, not a level (2 Dec 2026).
+	const r = result as MlResult & { warning_strategy?: { trust_tier?: string } | null; signs?: { trust_tier?: string }[] };
+	const tier = r.warning_strategy?.trust_tier ?? (r.signs?.some((s) => s.trust_tier === "High") ? "High" : r.signs?.length ? "Low" : undefined);
+	if (tier === "High") return "SIAGA";
+	if (tier === "Low") return "WASPADA";
 	if (result.community_characteristics === "Actionable") return isMultisign ? "SIAGA" : "WASPADA";
 	return "NORMAL";
 }
