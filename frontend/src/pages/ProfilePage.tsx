@@ -341,7 +341,7 @@ function ProfileForm() {
           </div>
         </fieldset>
 
-        <Stepper id="disaster_interaction" label="7. Berapa kali Anda menghadapi kejadian angin kencang di laut?" unit="kali" min={0} max={50}
+        <Stepper id="disaster_interaction" label="7. Berapa kali Anda mengalami kejadian angin kencang yang sangat membahayakan di laut?" unit="kali" min={0} max={50}
           value={a.disaster_interaction} onChange={(v) => set("disaster_interaction", v)} error={err("disaster_interaction")} />
         <Stepper id="lik_combination_count" label="8. Berapa macam tanda alam yang biasa Anda pakai?" unit="tanda" min={1} max={17}
           value={a.lik_combination_count} onChange={(v) => set("lik_combination_count", v)} error={err("lik_combination_count")} />
