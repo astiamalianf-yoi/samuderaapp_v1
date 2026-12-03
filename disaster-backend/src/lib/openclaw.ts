@@ -1,5 +1,9 @@
 import { OPENCLAW_BEACH_GROUPS, OPENCLAW_BROADCAST_GROUPS } from "../config";
 import { redis } from "./redis";
+import { logWaMessage, waChannel, type WaOutKind } from "./wa-log";
+
+/** What a message is, for the WhatsApp log (wa-log.ts). */
+export type WaMeta = { kind: WaOutKind; beach?: string; level?: string | null };
 
 const OUTBOUND_STREAM = "openclaw:outbound";
 
@@ -37,7 +41,7 @@ export function beachForGroup(group: string | undefined, cfg: GroupConfig = defa
 }
 
 /** Queues one message to the given WhatsApp groups (sent by openclaw-bridge). */
-export async function sendOpenClawToGroups(groups: string[], text: string): Promise<void> {
+export async function sendOpenClawToGroups(groups: string[], text: string, meta: WaMeta = { kind: "other" }): Promise<void> {
 	const targets = [...new Set(groups.filter(Boolean))];
 	if (targets.length === 0) {
 		console.log(`[openclaw] no WhatsApp group configured, not sent: ${(text || "").substring(0, 60)}`);
@@ -49,12 +53,13 @@ export async function sendOpenClawToGroups(groups: string[], text: string): Prom
 		timestamp: String(Date.now()),
 		type: "broadcast",
 	});
+	for (const g of targets) logWaMessage({ direction: "out", kind: meta.kind, channel: "WA_GROUP", beach: meta.beach ?? beachForGroup(g), level: meta.level ?? null });
 	console.log(`[openclaw] queued to ${targets.length} group(s): ${(text || "").substring(0, 60)}`);
 }
 
 /** A warning (or help request) about one beach: only that beach's group(s). */
-export async function sendOpenClawBeachAlert(beach: string, text: string): Promise<void> {
-	await sendOpenClawToGroups(groupsForBeach(beach), text);
+export async function sendOpenClawBeachAlert(beach: string, text: string, meta: WaMeta = { kind: "other" }): Promise<void> {
+	await sendOpenClawToGroups(groupsForBeach(beach), text, { ...meta, beach });
 }
 
 /** Every configured group (all beach groups, or the broadcast groups). */
@@ -68,12 +73,13 @@ export async function sendOpenClawAlert(text: string): Promise<void> {
 	await sendOpenClawToGroups(allGroups(), text);
 }
 
-export async function sendOpenClawReply(toChatId: string, text: string): Promise<void> {
+export async function sendOpenClawReply(toChatId: string, text: string, meta: WaMeta = { kind: "reply" }): Promise<void> {
 	await redis.xAdd(OUTBOUND_STREAM, "*", {
 		text,
 		target: toChatId,
 		timestamp: String(Date.now()),
 		type: "reply",
 	});
+	logWaMessage({ direction: "out", kind: meta.kind, channel: waChannel(toChatId), beach: meta.beach ?? (waChannel(toChatId) === "WA_GROUP" ? beachForGroup(toChatId) : null), level: meta.level ?? null });
 	console.log(`[openclaw] queued reply to ${toChatId}: ${(text || "").substring(0, 60)}`);
 }

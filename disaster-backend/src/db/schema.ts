@@ -210,3 +210,22 @@ export const fishermanDevices = sqliteTable("fisherman_devices", {
 	tokenHash: text("token_hash").notNull(),
 	createdAt: text("created_at").default(sql`(datetime('now'))`).notNull(),
 });
+
+/**
+ * WhatsApp traffic for the field study (3 Dec 2026), without message text, phone numbers or group ids.
+ * direction "out": every message the bot sends: kind warning (LIK warning to a beach group), bmkg
+ * (BMKG nowcast), all_clear, morning, help (a call for help), reply (the bot's answer to a command).
+ * direction "in": kind command (a bot command, every message, not one per day), and kind chat
+ * (an ordinary message in a beach group; only counted when WA_CHAT_LOG=true).
+ * who: the registered fisherman, or "anon-wa:<keyed hash of the number>"; empty for messages sent.
+ */
+export const waMessages = sqliteTable("wa_messages", {
+	id: integer("id").primaryKey({ autoIncrement: true }),
+	direction: text("direction").notNull(),
+	kind: text("kind").notNull(),
+	channel: text("channel").notNull(),
+	beach: text("beach"),
+	level: text("level"),
+	who: text("who"),
+	createdAt: text("created_at").default(sql`(datetime('now'))`).notNull(),
+});

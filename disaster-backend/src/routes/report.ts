@@ -399,7 +399,7 @@ route.post("/report", async (c) => {
 		if (channel !== "WHATSAPP" && notify) {
 			// Same wording as the app card for this beach (community view), 15 Nov 2026.
 			const alertText = await groupAlertFor(beachLocation, alertEvent as Record<string, any>, timeRange.firstReportAt || serverTimestamp);
-			await sendOpenClawBeachAlert(beachLocation, alertText);
+			await sendOpenClawBeachAlert(beachLocation, alertText, { kind: "warning", level: reassuranceFinalLevel });
 			await noteGroupLevel(beachLocation, reassuranceFinalLevel);
 		}
 

@@ -129,6 +129,11 @@ export const AUTH_USER_IDENTITY_KEY_PREFIX =
 	process.env.AUTH_USER_IDENTITY_KEY_PREFIX ?? "auth:user:identity";
 
 export const OPENCLAW_GATEWAY_URL = process.env.OPENCLAW_GATEWAY_URL ?? "";
+/**
+ * Count ordinary messages in the beach WhatsApp groups (who, when, which beach; never the text),
+ * for the field study. Off unless WA_CHAT_LOG=true (needs the fishermen's consent).
+ */
+export const WA_CHAT_LOG = String(process.env.WA_CHAT_LOG ?? "").toLowerCase() === "true";
 export const OPENCLAW_HOOK_TOKEN = process.env.OPENCLAW_HOOK_TOKEN ?? "";
 export const OPENCLAW_BROADCAST_GROUPS = parseCsvEnv(process.env.OPENCLAW_BROADCAST_GROUPS, []);
 /**

@@ -29,7 +29,7 @@ type Deps = {
 /** One pass: beaches with a sent warning that are now AMAN get the AMAN message once. */
 export async function runAllClearCheck(deps: Deps = {}, now = Date.now()) {
 	const statusOf = deps.statusOf ?? (async (b: string) => (await import("./map-status")).beachStatus(b));
-	const send = deps.send ?? (async (b: string, t: string) => (await import("./openclaw")).sendOpenClawBeachAlert(b, t));
+	const send = deps.send ?? (async (b: string, t: string) => (await import("./openclaw")).sendOpenClawBeachAlert(b, t, { kind: "all_clear", level: "NORMAL" }));
 	let sent = 0;
 	for (const beach of ALLOWED_BEACH_LOCATIONS) {
 		const raw = await redis.get(KEY(beach)).catch(() => null);

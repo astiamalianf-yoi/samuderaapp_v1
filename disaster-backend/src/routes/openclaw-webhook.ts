@@ -18,6 +18,7 @@ import {
 import { INTERNAL_REQUEST_SECRET, OPENCLAW_HOOK_TOKEN } from "../config";
 import { findFishermanByPhone, normalizePhone, phoneHash } from "../lib/fishermen";
 import { anonWaId, recordEvent } from "../lib/app-events";
+import { chatLogOn, logWaMessage } from "../lib/wa-log";
 import { saveIncident } from "../lib/incident-store";
 import { holdForRegistration } from "../lib/wa-sync";
 import { recordClass } from "../lib/class-history";
@@ -129,7 +130,7 @@ export async function handleHelp(text: string, sender?: string, chatId?: string)
 		return `🆘 Permintaan bantuan Anda sudah dikirim ke grup ${beachName} beberapa menit lalu.\nDarurat: Basarnas *115* atau *112*.`;
 	}
 	try {
-		await sendOpenClawBeachAlert(beach, formatHelpMessage({ beach, type, phone, locationStatus: "via_whatsapp" }));
+		await sendOpenClawBeachAlert(beach, formatHelpMessage({ beach, type, phone, locationStatus: "via_whatsapp" }), { kind: "help" });
 	} catch {
 		return "🆘 Pesan bantuan belum terkirim ke grup. Telepon Basarnas *115* atau *112* sekarang.";
 	}
@@ -431,6 +432,19 @@ route.post("/openclaw/webhook", async (c) => {
 			const isCommand = command !== null;
 			const replyTarget = to || from;
 
+			// Ordinary message in a beach group: counted only (who, when, beach), never the text,
+			// and only when the researcher turned it on (WA_CHAT_LOG=true).
+			if (!isCommand && chatLogOn() && String(from).endsWith("@g.us") && !(await isRepeatedMessage(messageId))) {
+				try {
+					const user = findFishermanByPhone(sender);
+					const digits = normalizePhone(sender);
+					const who = user ? user.id : digits ? anonWaId(phoneHash(digits)) : null;
+					if (who) logWaMessage({ direction: "in", kind: "chat", channel: "WA_GROUP", beach: beachForGroup(from) ?? user?.homeBeach ?? null, who });
+				} catch (err) {
+					console.warn("[openclaw-webhook] chat count failed:", err);
+				}
+			}
+
 			if (isCommand && (await isRepeatedMessage(messageId))) {
 				console.log("[openclaw-webhook] Same message delivered again, ignored:", messageId);
 				return c.json({ success: true, handled: false, duplicate: true });
@@ -446,6 +460,8 @@ route.post("/openclaw/webhook", async (c) => {
 					const inGroup = String(from).endsWith("@g.us");
 					const who = user ? user.id : digits ? anonWaId(phoneHash(digits)) : null;
 					if (who) recordEvent({ fishermanId: who, event: "wa_command", ref: command ?? "", beach: user?.homeBeach ?? (inGroup ? beachForGroup(from) : null), channel: inGroup ? "WA_GROUP" : "WA_PRIVATE" });
+					// Every command (app_events keeps one per day), for the WhatsApp log.
+					if (who) logWaMessage({ direction: "in", kind: "command", channel: inGroup ? "WA_GROUP" : "WA_PRIVATE", beach: (inGroup ? beachForGroup(from) : null) ?? user?.homeBeach ?? null, who });
 				} catch (err) {
 					console.warn("[openclaw-webhook] usage log failed:", err);
 				}

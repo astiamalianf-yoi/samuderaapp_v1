@@ -278,7 +278,7 @@ route.get("/report/submit", async (c) => {
 	if (isWA && notify) {
 		// Same wording as the app card and as warnings raised from the app (15 Nov 2026).
 		const alertText = await groupAlertFor(beachLocation, alertEvent as Record<string, any>, timeRange?.firstReportAt || serverTimestamp);
-		await sendOpenClawBeachAlert(beachLocation, alertText);
+		await sendOpenClawBeachAlert(beachLocation, alertText, { kind: "warning", level: reassuranceFinalLevel });
 		await noteGroupLevel(beachLocation, reassuranceFinalLevel);
 		console.log("[report-submit] sent WhatsApp alert broadcast");
 	}

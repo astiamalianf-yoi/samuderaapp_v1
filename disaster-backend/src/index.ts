@@ -71,7 +71,7 @@ await initRedis();
 initDb();
 initWebPush();
 startMorningSchedule();
-startNowcastMonitor({ sendWhatsApp: (group, text) => sendOpenClawToGroups([group], text), publishIot: publishIotAlertForEvent });
+startNowcastMonitor({ sendWhatsApp: (group, text) => sendOpenClawToGroups([group], text, { kind: "bmkg" }), publishIot: publishIotAlertForEvent });
 // One-time AMAN message to a beach group when its warning has ended (23 Nov 2026).
 startAllClearMonitor();
 // Hourly BMKG forecast per field beach, for the weather context of the field study (26 Nov 2026).

@@ -90,7 +90,7 @@ route.post("/incidents", async (c) => {
 			.catch(() => "OK");
 		if (fresh === "OK") {
 			const phone = normalizePhone(typeof body.contactPhone === "string" ? body.contactPhone : null);
-			await sendOpenClawBeachAlert(beach, formatHelpMessage({ beach, type, lat, lon, phone, locationStatus }))
+			await sendOpenClawBeachAlert(beach, formatHelpMessage({ beach, type, lat, lon, phone, locationStatus }), { kind: "help" })
 				.then(() => { helpSent = true; })
 				.catch(() => { helpReason = "whatsapp_unavailable"; });
 		} else {

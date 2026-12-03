@@ -118,7 +118,7 @@ export async function runMorningBroadcast(): Promise<{ sent: boolean; groups: nu
 			const st = await beachStatus(b).catch(() => null);
 			if (st && st.level !== "NORMAL") unsafeCount += 1;
 		}
-		await sendOpenClawToGroups([group], await buildMorningFor(beaches, astronomy));
+		await sendOpenClawToGroups([group], await buildMorningFor(beaches, astronomy), { kind: "morning" });
 	}
 	return { sent: groups.size > 0, groups: groups.size, alertsCount: unsafeCount, weatherAvailable: true, astronomyAvailable: astronomy !== null };
 }
