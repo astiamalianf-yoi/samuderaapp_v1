@@ -58,6 +58,17 @@ describe("follow-up after his own sign report", () => {
 		expect(r.ok && r.pending?.beach).toBe("pantai_test_b");
 	});
 
+	test("he may answer the second report first (Beranda ‹ 1 / 2 ›, 3 Dec 2026)", () => {
+		const f = fisherman();
+		const a = report(f, new Date(Date.now() - 3 * H), "pantai_test_c");
+		const b = report(f, new Date(Date.now() - 3 * H + 30_000), "pantai_test_d");
+		expect(R.pendingFollowups(f).map((x) => x.reportId)).toEqual([a.id, b.id]);
+		const r = R.answerFollowup({ fishermanId: f, kind: "response", value: "secure_gear", channel: "APP", reportId: b.id });
+		expect(r.ok && r.all.find((x) => x.reportId === b.id)?.needResponse).toBe(false);
+		expect(r.ok && r.all.find((x) => x.reportId === a.id)?.needResponse).toBe(true);
+		expect(R.answerFollowup({ fishermanId: f, kind: "response", value: "none", channel: "APP", reportId: 999999 })).toEqual({ ok: false, error: "stale_report" });
+	});
+
 	test("each question disappears on its own once answered", () => {
 		const f = fisherman();
 		report(f, new Date(Date.now() - H));
@@ -66,7 +77,7 @@ describe("follow-up after his own sign report", () => {
 		expect(a.ok && a.pending?.needHazard).toBe(true);
 		expect(R.answerFollowup({ fishermanId: f, kind: "response", value: "none", channel: "APP" })).toEqual({ ok: false, error: "already_answered" });
 		const b = R.answerFollowup({ fishermanId: f, kind: "hazard", value: "not_came", channel: "WHATSAPP" });
-		expect(b).toEqual({ ok: true, pending: null });
+		expect(b).toEqual({ ok: true, pending: null, all: [] });
 	});
 
 	test("an incident at the same beach answers 'did danger come' and is linked", () => {

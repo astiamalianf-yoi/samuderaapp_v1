@@ -122,7 +122,7 @@ export const fishermenService = {
 
   async followup(token: string) {
     const res = await fetch(`${API_BASE_URL}/api/fishermen/me/followup`, { headers: { "X-Fisherman-Token": token } })
-    return json<{ ok: true; pending: PendingFollowup | null; crosscheck?: CrossCheck | null }>(res)
+    return json<{ ok: true; pending: PendingFollowup | null; all?: PendingFollowup[]; crosscheck?: CrossCheck | null }>(res)
   },
 
   async answerFollowup(token: string, body: { reportId: number; kind: "response" | "hazard" | "crosscheck"; value: string }) {
@@ -131,7 +131,7 @@ export const fishermenService = {
       headers: { "Content-Type": "application/json", "X-Fisherman-Token": token },
       body: JSON.stringify(body),
     })
-    return json<{ ok: true; pending: PendingFollowup | null; crosscheck?: CrossCheck | null }>(res)
+    return json<{ ok: true; pending: PendingFollowup | null; all?: PendingFollowup[]; crosscheck?: CrossCheck | null }>(res)
   },
 
   async reportIncident(token: string, body: {

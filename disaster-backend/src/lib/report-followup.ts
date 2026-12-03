@@ -44,7 +44,13 @@ export type PendingFollowup = {
  * (3 Dec 2026; before, only the latest report was asked). Null if nothing is open.
  */
 export function pendingFollowup(fishermanId: string, now = new Date()): PendingFollowup | null {
+	return pendingFollowups(fishermanId, now)[0] ?? null;
+}
+
+/** All his reports of the last 24 h with a question still open, oldest first (Beranda: ‹ 1 / 2 ›). */
+export function pendingFollowups(fishermanId: string, now = new Date()): PendingFollowup[] {
 	const db = getDb();
+	const out: PendingFollowup[] = [];
 	const reports = db
 		.select()
 		.from(fishermanReports)
@@ -68,7 +74,7 @@ export function pendingFollowup(fishermanId: string, now = new Date()): PendingF
 		const needHazard = !answered.has("hazard") && !incidentAfter;
 		if (!needResponse && !needHazard) continue;
 		const reportedAt = isoOf(report.createdAt);
-		return {
+		out.push({
 			reportId: report.id,
 			beach: report.beach,
 			signs: report.signs,
@@ -77,13 +83,13 @@ export function pendingFollowup(fishermanId: string, now = new Date()): PendingF
 			until: new Date(new Date(reportedAt).getTime() + FOLLOWUP_WINDOW_MS).toISOString(),
 			needResponse,
 			needHazard,
-		};
+		});
 	}
-	return null;
+	return out;
 }
 
 export type AnswerResult =
-	| { ok: true; pending: PendingFollowup | null }
+	| { ok: true; pending: PendingFollowup | null; all: PendingFollowup[] }
 	| { ok: false; error: "no_report" | "already_answered" | "invalid_value" | "stale_report" };
 
 /** Saves one answer to the open question of his latest report. */
@@ -94,19 +100,22 @@ export function answerFollowup(o: {
 	const now = o.now ?? new Date();
 	const valid = o.kind === "response" ? RESPONSE_KEYS.includes(o.value) : (HAZARD_VALUES as readonly string[]).includes(o.value);
 	if (!valid) return { ok: false, error: "invalid_value" };
-	const p = pendingFollowup(o.fishermanId, now);
-	if (!p) return { ok: false, error: "no_report" };
-	if (o.reportId !== undefined && o.reportId !== p.reportId) return { ok: false, error: "stale_report" };
+	// He may pick which report to answer (Beranda ‹ 1 / 2 ›); without reportId the oldest open one.
+	const open = pendingFollowups(o.fishermanId, now);
+	if (!open.length) return { ok: false, error: "no_report" };
+	const p = o.reportId === undefined ? open[0]! : open.find((x) => x.reportId === o.reportId);
+	if (!p) return { ok: false, error: "stale_report" };
 	if (o.kind === "response" ? !p.needResponse : !p.needHazard) return { ok: false, error: "already_answered" };
 	getDb()
 		.insert(reportFollowups)
 		.values({ reportId: p.reportId, fishermanId: o.fishermanId, kind: o.kind, value: o.value, incidentId: o.incidentId ?? null, channel: o.channel })
 		.onConflictDoNothing()
 		.run();
-	return { ok: true, pending: pendingFollowup(o.fishermanId, now) };
+	const all = pendingFollowups(o.fishermanId, now);
+	return { ok: true, pending: all[0] ?? null, all };
 }
 
-/** An incident at the beach of his latest report (last 24 h) answers its hazard question: "came". */
+/** An incident answers the hazard question of his latest report at that beach (last 24 h): "came". */
 export function linkIncidentToFollowup(fishermanId: string, beach: string, incidentId: string, channel: string, at = new Date()) {
 	try {
 		const db = getDb();
@@ -115,6 +124,7 @@ export function linkIncidentToFollowup(fishermanId: string, beach: string, incid
 			.from(fishermanReports)
 			.where(and(
 				eq(fishermanReports.fishermanId, fishermanId),
+				eq(fishermanReports.beach, beach),
 				gte(fishermanReports.createdAt, sqliteTime(new Date(at.getTime() - FOLLOWUP_WINDOW_MS))),
 				lte(fishermanReports.createdAt, sqliteTime(at)),
 			))

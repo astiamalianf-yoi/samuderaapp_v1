@@ -7,7 +7,7 @@ import { currentEffectiveProfile, loadActivity } from "../lib/adaptive-profile";
 import { classIsStale, profileView, profileViewEnabled } from "../lib/profile-view";
 import { recordClass } from "../lib/class-history";
 import { saveIncident } from "../lib/incident-store";
-import { answerCrossCheck, answerFollowup, crossCheckFor, pendingFollowup } from "../lib/report-followup";
+import { answerCrossCheck, answerFollowup, crossCheckFor, pendingFollowup, pendingFollowups } from "../lib/report-followup";
 import { ANON_DEVICE_ID, APP_EVENTS, anonAppId, recordEvent, wibDay } from "../lib/app-events";
 import { getClientIp } from "../lib/rate-limit";
 import { redis } from "../lib/redis";
@@ -106,11 +106,17 @@ route.delete("/fishermen/me", (c) => {
  * GET /api/fishermen/me/followup (X-Fisherman-Token): the two Beranda questions after his own sign
  * report of the last 24 h (app or WhatsApp). { pending: null } when there is nothing to ask.
  */
+/** The open questions: the first (older clients) and all of them, oldest first (Beranda ‹ 1 / 2 ›). */
+const openOf = (fishermanId: string) => {
+	const all = pendingFollowups(fishermanId);
+	return { pending: all[0] ?? null, all };
+};
+
 route.get("/fishermen/me/followup", (c) => {
 	const f = findFishermanByToken(c.req.header("X-Fisherman-Token"));
 	if (!f) return c.json({ ok: false, error: "registration_required" }, 401);
 	// The others of his home beach: "angin kencang datang?" after someone else's sign report.
-	return c.json({ ok: true, pending: pendingFollowup(f.id), crosscheck: crossCheckFor(f.id, f.homeBeach) });
+	return c.json({ ok: true, ...openOf(f.id), crosscheck: crossCheckFor(f.id, f.homeBeach) });
 });
 
 /** POST /api/fishermen/me/followup { reportId, kind: "response" | "hazard", value } (X-Fisherman-Token) */
@@ -129,17 +135,18 @@ route.post("/fishermen/me/followup", async (c) => {
 			saveIncident({ fishermanId: f.id, beach: f.homeBeach, type: "angin_kencang", channel: "APP" });
 			void recordClass(f, "incident");
 		} else answerCrossCheck({ fishermanId: f.id, beach: f.homeBeach, channel: "APP" });
-		return c.json({ ok: true, pending: pendingFollowup(f.id), crosscheck: crossCheckFor(f.id, f.homeBeach) });
+		return c.json({ ok: true, ...openOf(f.id), crosscheck: crossCheckFor(f.id, f.homeBeach) });
 	}
 	if (kind !== "response" && kind !== "hazard") return c.json({ ok: false, error: "invalid_kind" }, 400);
 	// One tap: "Ya, datang" is saved as a strong-wind incident at the beach of his report.
 	if (kind === "hazard" && body?.value === "came") {
-		const p = pendingFollowup(f.id);
-		if (!p || !p.needHazard) return c.json({ ok: false, error: p ? "already_answered" : "no_report" }, 409);
-		if (typeof body?.reportId === "number" && body.reportId !== p.reportId) return c.json({ ok: false, error: "stale_report" }, 409);
+		const open = pendingFollowups(f.id);
+		const p = typeof body?.reportId === "number" ? open.find((x) => x.reportId === body.reportId) : open[0];
+		if (!p) return c.json({ ok: false, error: open.length ? "stale_report" : "no_report" }, 409);
+		if (!p.needHazard) return c.json({ ok: false, error: "already_answered" }, 409);
 		saveIncident({ fishermanId: f.id, beach: p.beach, type: "angin_kencang", channel: "APP" });
 		void recordClass(f, "incident");
-		return c.json({ ok: true, pending: pendingFollowup(f.id), crosscheck: crossCheckFor(f.id, f.homeBeach) });
+		return c.json({ ok: true, ...openOf(f.id), crosscheck: crossCheckFor(f.id, f.homeBeach) });
 	}
 	const res = answerFollowup({
 		fishermanId: f.id, kind, value: String(body?.value ?? ""), channel: "APP",

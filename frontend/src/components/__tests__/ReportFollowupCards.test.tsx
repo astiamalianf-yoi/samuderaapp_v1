@@ -78,3 +78,27 @@ describe("Beranda: questions after his own sign report", () => {
     expect(JSON.parse(String(f.mock.calls[1][1]?.body))).toEqual({ reportId: 9, kind: "crosscheck", value: "not_came" })
   })
 })
+
+describe("two reports: page between them (3 Dec 2026)", () => {
+  it("‹ 1 / 2 › on each card; he answers the second report first", async () => {
+    const a = pending({ reportId: 7, beach: "pantai_lampuuk", signs: ["Wn-4"], channel: "PWA" })
+    const b = pending({ reportId: 8, beach: "pantai_lhoknga", signs: ["Wn-1", "Wn-2"], channel: "PWA" })
+    const f = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(ok({ pending: a, all: [a, b] }))
+      .mockResolvedValueOnce(ok({ pending: a, all: [a, { ...b, needResponse: false }] }))
+    render(<MemoryRouter><ReportFollowupCards registration={reg} /></MemoryRouter>)
+    await waitFor(() => expect(screen.getAllByTestId("followup-pager").length).toBe(2))
+    const card = screen.getByTestId("followup-response")
+    expect(card.textContent).toContain("Laporan 1 dari 2")
+    expect(card.textContent).toContain("Pantai Lampuuk")
+    fireEvent.click(card.querySelector('[aria-label="Laporan berikutnya"]')!)
+    expect(card.textContent).toContain("Laporan 2 dari 2")
+    expect(card.textContent).toContain("Pantai Lhoknga")
+    fireEvent.click(screen.getByText("Amankan alat tangkap"))
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(2))
+    expect(JSON.parse(String(f.mock.calls[1][1]?.body))).toEqual({ reportId: 8, kind: "response", value: "secure_gear" })
+    // Lampuuk still asks what he did; the pager is gone from that card (one report left there).
+    await waitFor(() => expect(screen.getByTestId("followup-response").textContent).toContain("Pantai Lampuuk"))
+    expect(screen.getByTestId("followup-hazard").textContent).toContain("Laporan 1 dari 2")
+  })
+})
