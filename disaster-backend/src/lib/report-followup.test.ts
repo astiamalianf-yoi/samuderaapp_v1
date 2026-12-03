@@ -45,6 +45,19 @@ describe("follow-up after his own sign report", () => {
 		expect(Date.parse(p.until) - Date.parse(p.reportedAt)).toBe(24 * H);
 	});
 
+	test("two reports at two beaches: the older one is asked first, then the other (3 Dec 2026)", () => {
+		const f = fisherman();
+		// Beaches of their own, so the cross-check tests below do not see these reports.
+		const a = report(f, new Date(Date.now() - 2 * H), "pantai_test_a");
+		const b = report(f, new Date(Date.now() - 2 * H + 30_000), "pantai_test_b");
+		expect(R.pendingFollowup(f)!.reportId).toBe(a.id);
+		R.answerFollowup({ fishermanId: f, kind: "response", value: "careful", channel: "APP" });
+		expect(R.pendingFollowup(f)!.reportId).toBe(a.id); // hazard still open for Lampuuk
+		const r = R.answerFollowup({ fishermanId: f, kind: "hazard", value: "not_came", channel: "APP" });
+		expect(r.ok && r.pending?.reportId).toBe(b.id);
+		expect(r.ok && r.pending?.beach).toBe("pantai_test_b");
+	});
+
 	test("each question disappears on its own once answered", () => {
 		const f = fisherman();
 		report(f, new Date(Date.now() - H));

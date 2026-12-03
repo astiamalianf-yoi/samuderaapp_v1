@@ -155,7 +155,7 @@ export function loadActivity(fishermanId: string, now = new Date()): Activity {
 	const db = getDb();
 	const since12m = sqliteTime(new Date(now.getTime() - 365 * DAY));
 	const reports = db
-		.select({ signs: fishermanReports.signs, createdAt: fishermanReports.createdAt })
+		.select({ signs: fishermanReports.signs, createdAt: fishermanReports.createdAt, beach: fishermanReports.beach })
 		.from(fishermanReports)
 		.where(and(eq(fishermanReports.fishermanId, fishermanId), gte(fishermanReports.createdAt, since12m)))
 		.all();
@@ -163,10 +163,19 @@ export function loadActivity(fishermanId: string, now = new Date()): Activity {
 	const start = fieldStartMs();
 	const at = (s: string | null | undefined) => (s ? Date.parse(`${s.replace(" ", "T")}Z`) : Number.NaN);
 	const counted = start ? reports.filter((r) => at(r.createdAt) >= start) : reports;
-	const times = counted.map((r) => at(r.createdAt)).filter(Number.isFinite);
+	// Repeats within 5 minutes count once per beach: reports at two beaches are two uses (3 Dec 2026).
+	const byBeach = new Map<string, number[]>();
+	for (const r of counted) {
+		const t = at(r.createdAt);
+		if (!Number.isFinite(t)) continue;
+		const k = String(r.beach ?? "");
+		byBeach.set(k, [...(byBeach.get(k) ?? []), t]);
+	}
 	const windowCount = (k: number) => {
 		const end = now.getTime() - k * 30 * DAY;
-		return spacedCount(times.filter((t) => t > end - 30 * DAY && t <= end));
+		let n = 0;
+		for (const ts of byBeach.values()) n += spacedCount(ts.filter((t) => t > end - 30 * DAY && t <= end));
+		return n;
 	};
 	const months = [windowCount(0), windowCount(1), windowCount(2)];
 	const signs = new Set<string>();

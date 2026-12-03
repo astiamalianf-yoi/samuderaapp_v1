@@ -38,42 +38,48 @@ export type PendingFollowup = {
 	needHazard: boolean;
 };
 
-/** His latest sign report of the last 24 h and which of the two questions are still open; null if none. */
+/**
+ * The two questions for his sign reports of the last 24 h, one report at a time: the oldest report
+ * with a question still open comes first, so a report at a second beach is asked about too
+ * (3 Dec 2026; before, only the latest report was asked). Null if nothing is open.
+ */
 export function pendingFollowup(fishermanId: string, now = new Date()): PendingFollowup | null {
 	const db = getDb();
-	const report = db
+	const reports = db
 		.select()
 		.from(fishermanReports)
 		.where(and(
 			eq(fishermanReports.fishermanId, fishermanId),
 			gte(fishermanReports.createdAt, sqliteTime(new Date(now.getTime() - FOLLOWUP_WINDOW_MS))),
 		))
-		.orderBy(desc(fishermanReports.createdAt), desc(fishermanReports.id))
-		.get();
-	if (!report) return null;
-	const answered = new Set(
-		db.select({ kind: reportFollowups.kind }).from(reportFollowups).where(eq(reportFollowups.reportId, report.id)).all().map((r) => r.kind),
-	);
-	// An incident he reported at that beach after the sign also answers "did danger come?".
-	const incidentAfter = db
-		.select({ id: incidents.id })
-		.from(incidents)
-		.where(and(eq(incidents.fishermanId, fishermanId), eq(incidents.beach, report.beach), gte(incidents.createdAt, report.createdAt)))
-		.get();
-	const needResponse = !answered.has("response");
-	const needHazard = !answered.has("hazard") && !incidentAfter;
-	if (!needResponse && !needHazard) return null;
-	const reportedAt = isoOf(report.createdAt);
-	return {
-		reportId: report.id,
-		beach: report.beach,
-		signs: report.signs,
-		channel: report.channel,
-		reportedAt,
-		until: new Date(new Date(reportedAt).getTime() + FOLLOWUP_WINDOW_MS).toISOString(),
-		needResponse,
-		needHazard,
-	};
+		.orderBy(asc(fishermanReports.createdAt), asc(fishermanReports.id))
+		.all();
+	for (const report of reports) {
+		const answered = new Set(
+			db.select({ kind: reportFollowups.kind }).from(reportFollowups).where(eq(reportFollowups.reportId, report.id)).all().map((r) => r.kind),
+		);
+		// An incident he reported at that beach after the sign also answers "did danger come?".
+		const incidentAfter = db
+			.select({ id: incidents.id })
+			.from(incidents)
+			.where(and(eq(incidents.fishermanId, fishermanId), eq(incidents.beach, report.beach), gte(incidents.createdAt, report.createdAt)))
+			.get();
+		const needResponse = !answered.has("response");
+		const needHazard = !answered.has("hazard") && !incidentAfter;
+		if (!needResponse && !needHazard) continue;
+		const reportedAt = isoOf(report.createdAt);
+		return {
+			reportId: report.id,
+			beach: report.beach,
+			signs: report.signs,
+			channel: report.channel,
+			reportedAt,
+			until: new Date(new Date(reportedAt).getTime() + FOLLOWUP_WINDOW_MS).toISOString(),
+			needResponse,
+			needHazard,
+		};
+	}
+	return null;
 }
 
 export type AnswerResult =

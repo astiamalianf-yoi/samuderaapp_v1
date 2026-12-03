@@ -84,6 +84,19 @@ describe("activity from the database", () => {
 	});
 });
 
+describe("two beaches (3 Dec 2026)", () => {
+	test("reports at two beaches within 5 minutes are two uses; repeats at one beach are one", () => {
+		sqlite.run(`INSERT INTO fishermen (id, phone_hash, phone_last4, home_beach, token_hash, consent_at) VALUES ('f9','h9','9999','pantai_lampuuk','t9','now')`);
+		const now = new Date("2026-12-03T05:20:00Z");
+		sqlite.run(`INSERT INTO fisherman_reports (fisherman_id, beach, signs, channel, counted, created_at) VALUES ('f9','pantai_lampuuk','["Wn-4"]','PWA',1,'2026-12-03 05:10:00')`);
+		sqlite.run(`INSERT INTO fisherman_reports (fisherman_id, beach, signs, channel, counted, created_at) VALUES ('f9','pantai_lhoknga','["Wn-1","Wn-2"]','PWA',1,'2026-12-03 05:10:30')`);
+		sqlite.run(`INSERT INTO fisherman_reports (fisherman_id, beach, signs, channel, counted, created_at) VALUES ('f9','pantai_lhoknga','["Wn-1"]','PWA',1,'2026-12-03 05:12:00')`);
+		const act = A.loadActivity("f9", now);
+		expect(act.reports_30d).toBe(2);
+		expect(act.signs_12m).toEqual(["Wn-1", "Wn-2", "Wn-4"]);
+	});
+});
+
 describe("three-month windows", () => {
 	test("min = lowest month: reports in each of the last 3 months", () => {
 		sqlite.run(`INSERT INTO fishermen (id, phone_hash, phone_last4, home_beach, token_hash, consent_at) VALUES ('f2','h2','5678','pantai_lampuuk','t2','now')`);
