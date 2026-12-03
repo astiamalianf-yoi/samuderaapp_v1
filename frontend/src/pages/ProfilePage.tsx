@@ -104,8 +104,13 @@ function DeleteMyData({ token }: { token: string }) {
       try { sessionStorage.setItem("samudra.dataDeleted", "1") } catch { /* ignore */ }
       saveAnswers(null)
       saveRegistration(null)
-    } catch {
-      setError("Belum bisa menghapus (sinyal?). Coba lagi saat ada sinyal.")
+    } catch (err) {
+      // Say what went wrong: a login that is no longer valid is not a signal problem (3 Dec 2026).
+      setError(err instanceof RegistrationError && err.code === "registration_required"
+        ? "Sesi di HP ini sudah berakhir. Tekan Keluar dari HP ini, lalu Masuk lagi dengan nomor Anda."
+        : err instanceof TypeError || !navigator.onLine
+          ? "Belum ada sinyal. Coba lagi saat ada sinyal."
+          : "Belum bisa menghapus. Coba lagi nanti.")
       setBusy(false)
     }
   }
@@ -122,7 +127,6 @@ function DeleteMyData({ token }: { token: string }) {
       <p className="text-base text-gray-800">
         Nomor WhatsApp, jawaban profil dan riwayat profil Anda dihapus dari server, dan Anda keluar di semua HP.
         Laporan tanda alam dan kejadian yang pernah Anda kirim tetap disimpan <b>tanpa nomor</b> untuk penelitian.
-        Ini tidak bisa dibatalkan.
       </p>
       {error && <p className="text-base text-red-800">{error}</p>}
       <div className="grid grid-cols-2 gap-2">
