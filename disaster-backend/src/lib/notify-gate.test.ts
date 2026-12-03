@@ -13,8 +13,12 @@ describe("repeat reports during an active warning (option 1, 14 Nov)", () => {
 	test("another person, same sign, same level: quiet update", () => {
 		expect(notifyDecision(active(["Wn-3"], "EKSTREM"), ["Wn-3"], "EKSTREM")).toMatchObject({ notify: false, reason: "no_change" });
 	});
-	test("a sign not yet in the warning: notify", () => {
-		expect(notifyDecision(active(["Wn-3"], "EKSTREM"), ["Wn-1"], "EKSTREM")).toMatchObject({ notify: true, reason: "new_sign", newCodes: ["Wn-1"] });
+	test("a sign not yet in the warning, same level: quiet update (3 Dec 2026)", () => {
+		expect(notifyDecision(active(["Wn-2"], "SIAGA"), ["Wn-1"], "SIAGA")).toMatchObject({ notify: false, reason: "new_sign", newCodes: ["Wn-1"] });
+		expect(notifyDecision(active(["Wn-2", "Wn-1"], "SIAGA"), ["Wn-4"], "SIAGA")).toMatchObject({ notify: false, reason: "new_sign", newCodes: ["Wn-4"] });
+	});
+	test("a new sign that raises the level: notify", () => {
+		expect(notifyDecision(active(["Wn-4"], "WASPADA"), ["Wn-2"], "SIAGA")).toMatchObject({ notify: true, reason: "level_up", newCodes: ["Wn-2"] });
 	});
 	test("same sign but the level rose (e.g. BMKG warning came in): notify", () => {
 		expect(notifyDecision(active(["Wn-5"], "WASPADA"), ["Wn-5"], "SIAGA")).toMatchObject({ notify: true, reason: "level_up" });
