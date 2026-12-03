@@ -11,6 +11,7 @@
 import { listSimWarnings, simWarningCap } from "./bmkg-sim";
 import { beachesByGroup } from "./openclaw";
 import { formatGroupAlert, groupMessageFor } from "./group-alert";
+import { logBmkgCapFailed, logBmkgFeed, logBmkgFirstSeen } from "./bmkg-log";
 import { createHash } from "node:crypto";
 import { redis } from "./redis";
 import { getActiveWarning, syncActiveWarningWithBmkg } from "./crowdsource";
@@ -179,6 +180,7 @@ export async function fetchNowcastByBeach(now = Date.now()): Promise<NowcastByBe
 		}
 	}
 	const rss = await fetchText(BMKG_NOWCAST_RSS_URL);
+	logBmkgFeed(Boolean(rss), BMKG_NOWCAST_RSS_URL);
 	if (!rss) {
 		Object.defineProperty(out, "incomplete", { value: true, enumerable: false });
 		return out;
@@ -187,11 +189,20 @@ export async function fetchNowcastByBeach(now = Date.now()): Promise<NowcastByBe
 	for (const item of items.slice(0, 15)) {
 		const xml = await fetchText(item.link);
 		const cap = xml ? parseCap(xml) : null;
-		if (!xml) Object.defineProperty(out, "incomplete", { value: true, enumerable: false, configurable: true });
-		if (!cap || (cap.expires !== null && cap.expires <= now)) continue;
-		for (const beach of Object.keys(BEACH_AREA)) {
-			if (capAppliesToBeach(beach, cap)) out[beach]!.push(cap);
+		if (!xml) {
+			Object.defineProperty(out, "incomplete", { value: true, enumerable: false, configurable: true });
+			logBmkgCapFailed(item.link);
 		}
+		if (!cap || (cap.expires !== null && cap.expires <= now)) continue;
+		const matched: string[] = [];
+		for (const beach of Object.keys(BEACH_AREA)) {
+			if (capAppliesToBeach(beach, cap)) {
+				out[beach]!.push(cap);
+				matched.push(beach);
+			}
+		}
+		// Kept for explaining a late warning afterwards (3 Dec 2026), also when it names no field beach.
+		logBmkgFirstSeen({ ...cap, sent: tag(xml ?? "", "sent") || null, beaches: matched, url: item.link });
 	}
 	return out;
 }

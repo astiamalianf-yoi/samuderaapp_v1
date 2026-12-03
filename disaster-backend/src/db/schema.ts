@@ -229,3 +229,24 @@ export const waMessages = sqliteTable("wa_messages", {
 	who: text("who"),
 	createdAt: text("created_at").default(sql`(datetime('now'))`).notNull(),
 });
+
+/**
+ * What the BMKG check saw (3 Dec 2026), so a late BAHAYA can be explained afterwards: every BMKG
+ * warning for Aceh, DIY or Jawa Barat the first time it is read (its id, BMKG's own times, the
+ * areas it names and which field beaches it counts for, possibly none), and when BMKG's feed or a
+ * warning file could not be read and when it could again. Kept in the database, so a rebuild of
+ * the container does not lose it.
+ */
+export const bmkgWarningLog = sqliteTable("bmkg_warning_log", {
+	id: integer("id").primaryKey({ autoIncrement: true }),
+	kind: text("kind").notNull(), // first_seen | feed_failed | feed_ok | cap_failed
+	capId: text("cap_id"),
+	event: text("event"),
+	sentAt: text("sent_at"),
+	effectiveAt: text("effective_at"),
+	expiresAt: text("expires_at"),
+	areas: text("areas"),
+	beaches: text("beaches"),
+	url: text("url"),
+	createdAt: text("created_at").default(sql`(datetime('now'))`).notNull(),
+});

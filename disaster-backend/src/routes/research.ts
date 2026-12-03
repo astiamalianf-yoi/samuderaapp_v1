@@ -5,7 +5,7 @@ import { BEACH_AREA, capAppliesToBeach, parseCap, triggerNowcastCheck } from "..
 import { addSimWarning, clearSims, getSimWeather, listSimWarnings, setSimWeather, SIM_ENABLED, simWarningCap } from "../lib/bmkg-sim";
 import { desc } from "drizzle-orm";
 import { initDb as getDb } from "../db";
-import { appEvents, bmkgSnapshots, waMessages, trustIndexHistory, warningLevelHistory, fishermanClassHistory, fishermanReports, fishermen, incidents, reportFollowups } from "../db/schema";
+import { appEvents, bmkgSnapshots, waMessages, bmkgWarningLog, trustIndexHistory, warningLevelHistory, fishermanClassHistory, fishermanReports, fishermen, incidents, reportFollowups } from "../db/schema";
 import { answersOf, effectiveProfile, loadActivity } from "../lib/adaptive-profile";
 import { isDeleted } from "../lib/fishermen";
 import { redis } from "../lib/redis";
@@ -152,6 +152,10 @@ route.get("/research/warning-history.csv", () =>
 	sendCsv("warning-history.csv", getDb().select().from(warningLevelHistory).all().map((r) => ({
 		...r, likEndsAt: r.likEndsAt ? new Date(r.likEndsAt).toISOString() : "",
 	})) as unknown as Record<string, unknown>[]));
+/** What the BMKG check saw: each warning the first time it was read, and when BMKG could not be read. */
+route.get("/research/bmkg-warning-log.csv", () =>
+	sendCsv("bmkg-warning-log.csv", getDb().select().from(bmkgWarningLog).all() as unknown as Record<string, unknown>[]));
+
 /** WhatsApp messages sent and received, without text or numbers (wa-log.ts). */
 route.get("/research/wa-messages.csv", () =>
 	sendCsv("wa-messages.csv", getDb().select().from(waMessages).all() as unknown as Record<string, unknown>[]));
