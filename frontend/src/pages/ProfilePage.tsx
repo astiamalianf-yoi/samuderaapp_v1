@@ -418,7 +418,7 @@ function LoginBox({ onDone }: { onDone: () => void }) {
       onDone()
     } catch (err) {
       setMsg(err instanceof RegistrationError && err.code === "not_registered"
-        ? "Nomor ini belum terdaftar. Silakan daftar dengan formulir di bawah."
+        ? "Nomor ini belum terdaftar. Silakan daftar dengan mengisi formulir di bawah ini."
         : err instanceof TypeError || !navigator.onLine ? "Belum ada sinyal. Coba lagi nanti." : err instanceof Error ? err.message : "Gagal masuk")
     } finally {
       setBusy(false)
