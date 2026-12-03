@@ -49,9 +49,15 @@ function likWord(event: ActiveWarningEvent, shapRisk: unknown): string {
  * and the answers that matter most in his profile (as on Profil), not the beach's survey profile,
  * so card and explanation never disagree (UAT 14 Nov 2026). Otherwise: the beach warning.
  */
-export function WhyPanel({ event, personal = null }: {
+export function WhyPanel({ event, personal = null, now = null }: {
   event: ActiveWarningEvent
   personal?: PersonalWarningResponse | null
+  /**
+   * BMKG and the card's level as the card shows them now. The BMKG check stored with the report is from
+   * the moment of the report, so an official BMKG warning that came later (BAHAYA on the card) would
+   * still read "BMKG AMAN" here (UAT G-08, 3 Dec 2026). The panel follows the card instead.
+   */
+  now?: { bmkg: string; final: string } | null
   /** Not used any more (the profile factors are on Profil only); kept so callers need not change. */
   token?: string | null
 }) {
@@ -59,7 +65,16 @@ export function WhyPanel({ event, personal = null }: {
   const isPersonal = Boolean(personal?.warning_strategy)
   const contributions = isPersonal ? [] : event.ml?.explanation?.contributions ?? []
   const profile = isPersonal ? undefined : event.ml?.explanation?.community_profile
-  const re = event.reassurance
+  const stored = event.reassurance
+  const re = now
+    ? {
+        ...(stored ?? {}),
+        shapRisk: stored?.shapRisk ?? String(event.ml?.lik_risk_level ?? ""),
+        bmkgRisk: now.bmkg,
+        finalLevel: now.final,
+        agreed: now.final === "EKSTREM" || levelWord(likWord(event, stored?.shapRisk)) === levelWord(now.bmkg),
+      }
+    : stored
   const strategy = personal?.warning_strategy ?? event.ml?.warning_strategy
 
   return (

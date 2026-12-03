@@ -162,7 +162,7 @@ export function WarningStatusCard({ beach, bmkg = null, weatherAlerts = [] }: {
             Mengapa ada peringatan ini?
             <ChevronDown className={`w-5 h-5 transition-transform ${open ? "rotate-180" : ""}`} />
           </button>
-          {open && <div className="mt-3 rounded-2xl bg-white/80 text-gray-950 p-4"><WhyPanel event={event} personal={personal} token={registration?.token ?? null} /></div>}
+          {open && <div className="mt-3 rounded-2xl bg-white/80 text-gray-950 p-4"><WhyPanel event={event} personal={personal} token={registration?.token ?? null} now={{ bmkg: bmkgState.level, final: level }} /></div>}
         </div>
       )}
 

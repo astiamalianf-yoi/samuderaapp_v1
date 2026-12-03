@@ -28,58 +28,40 @@ const MOON_PHASE: Record<string, string> = {
 	"Waning Crescent": "Bulan Sabit Menurun",
 };
 
-async function fetchAstronomy(): Promise<{
-	sunrise: string;
-	sunset: string;
-	moonPhase: string;
-} | null> {
+/** "2026-12-04T06:52" (local time of the beach, as open-meteo gives it) -> "06.52". */
+export function clockOf(iso: string | undefined): string | null {
+	const m = /T(\d{2}):(\d{2})/.exec(String(iso ?? ""));
+	return m ? `${m[1]}.${m[2]}` : null;
+}
+
+/**
+ * Sunrise, sunset and moon phase for ONE beach (3 Dec 2026). Before, one request asked open-meteo for
+ * all eight beaches at once, which returns a list, so nothing was read; and the moon phase was asked
+ * for Jakarta (-6.2, 106.8). Sunrise in Aceh is about 40 minutes later than in Jakarta.
+ */
+export async function fetchAstronomy(lat: number, lon: number, fetcher: typeof fetch = fetch): Promise<Astronomy> {
 	try {
-		const lats = BEACH_COORDS.map((b) => b.lat).join(",");
-		const lons = BEACH_COORDS.map((b) => b.lon).join(",");
-
-		const res = await fetch(
-			`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}` +
-			`&daily=sunrise,sunset&timezone=Asia/Jakarta&forecast_days=1`,
+		const res = await fetcher(
+			`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset&timezone=Asia/Jakarta&forecast_days=1`,
 		);
-
 		if (!res.ok) return null;
-
-		const data = (await res.json()) as Record<string, unknown>;
-		const daily = data.daily as Record<string, unknown> | undefined;
-		if (!daily) return null;
-
-		const sunrise = daily.sunrise as string[] | undefined;
-		const sunset = daily.sunset as string[] | undefined;
-
-		if (!sunrise?.[0] || !sunset?.[0]) return null;
-
-		const sunriseTime = new Date(sunrise[0]).toLocaleTimeString("id-ID", {
-			hour: "2-digit",
-			minute: "2-digit",
-		});
-		const sunsetTime = new Date(sunset[0]).toLocaleTimeString("id-ID", {
-			hour: "2-digit",
-			minute: "2-digit",
-		});
-
-		const today = new Date().toISOString().split("T")[0];
-
-		const moonRes = await fetch(
-			`https://api.weatherapi.com/v1/astronomy.json?key=${process.env.WEATHERAPI_KEY ?? ""}&q=-6.2,106.8&dt=${today}`,
-		);
+		const data = (await res.json()) as { daily?: { sunrise?: string[]; sunset?: string[] } };
+		const sunrise = clockOf(data.daily?.sunrise?.[0]);
+		const sunset = clockOf(data.daily?.sunset?.[0]);
+		if (!sunrise || !sunset) return null;
 
 		let moonPhase = "";
-		if (moonRes.ok) {
-			const moonData = (await moonRes.json()) as Record<string, unknown>;
-			const astro = moonData.astronomy as Record<string, unknown> | undefined;
-			const astroObj = astro?.astro as Record<string, unknown> | undefined;
-			const rawPhase = astroObj?.moon_phase as string | undefined;
-			moonPhase = (rawPhase && MOON_PHASE[rawPhase]) ? MOON_PHASE[rawPhase] : (rawPhase ?? "Tidak diketahui");
-		} else {
-			moonPhase = "Tidak diketahui";
+		const key = process.env.WEATHERAPI_KEY;
+		if (key) {
+			const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+			const moonRes = await fetcher(`https://api.weatherapi.com/v1/astronomy.json?key=${key}&q=${lat},${lon}&dt=${today}`).catch(() => null);
+			if (moonRes?.ok) {
+				const moonData = (await moonRes.json()) as { astronomy?: { astro?: { moon_phase?: string } } };
+				const rawPhase = moonData.astronomy?.astro?.moon_phase;
+				moonPhase = rawPhase ? MOON_PHASE[rawPhase] ?? rawPhase : "";
+			}
 		}
-
-		return { sunrise: sunriseTime, sunset: sunsetTime, moonPhase };
+		return { sunrise, sunset, moonPhase };
 	} catch (err) {
 		console.error("[broadcast-morning] Failed to fetch astronomy:", err);
 		return null;
@@ -101,7 +83,8 @@ export async function buildMorningFor(beaches: string[], astronomy: Astronomy): 
 	const cards = await Promise.all(beaches.map((b) => groupMessageFor(b, null, undefined, { mark: false })));
 	const sections = ["\u{1F305} *SELAMAT PAGI*", "", cards.join("\n\n---\n\n")];
 	if (astronomy) {
-		sections.push("", "\u{1F319} *INFO LAUT*", `Matahari terbit ${astronomy.sunrise} WIB · terbenam ${astronomy.sunset} WIB`, `Fase bulan: ${astronomy.moonPhase}`);
+		sections.push("", "\u{1F319} *INFO LAUT*", `Matahari terbit ${astronomy.sunrise} WIB · terbenam ${astronomy.sunset} WIB`);
+		if (astronomy.moonPhase) sections.push(`Fase bulan: ${astronomy.moonPhase}`);
 	}
 	return sections.join("\n");
 }
@@ -109,18 +92,22 @@ export async function buildMorningFor(beaches: string[], astronomy: Astronomy): 
 /** Sends the morning message to every WhatsApp group (each about its own beach). */
 export async function runMorningBroadcast(): Promise<{ sent: boolean; groups: number; alertsCount: number; weatherAvailable: boolean; astronomyAvailable: boolean }> {
 	console.log("[broadcast-morning] Starting morning broadcast...");
-	const astronomy = await fetchAstronomy();
 	const groups = beachesByGroup(BEACH_COORDS.map((b) => b.slug));
 	console.log("[broadcast-morning] Sending broadcast to", groups.size, "group(s)");
 	let unsafeCount = 0;
+	let astronomyAvailable = false;
 	for (const [group, beaches] of groups) {
 		for (const b of beaches) {
 			const st = await beachStatus(b).catch(() => null);
 			if (st && st.level !== "NORMAL") unsafeCount += 1;
 		}
+		// Sun and moon of the group's own beach (each group is about one beach).
+		const at = BEACH_COORDS.find((c) => c.slug === beaches[0]);
+		const astronomy = at ? await fetchAstronomy(at.lat, at.lon) : null;
+		if (astronomy) astronomyAvailable = true;
 		await sendOpenClawToGroups([group], await buildMorningFor(beaches, astronomy), { kind: "morning" });
 	}
-	return { sent: groups.size > 0, groups: groups.size, alertsCount: unsafeCount, weatherAvailable: true, astronomyAvailable: astronomy !== null };
+	return { sent: groups.size > 0, groups: groups.size, alertsCount: unsafeCount, weatherAvailable: true, astronomyAvailable };
 }
 
 /** Only with the researcher key: otherwise anyone could make the bot message every group. */

@@ -69,4 +69,17 @@ describe("Mengapa ada peringatan ini?", () => {
     expect(screen.queryByText("ACTIONABLE")).toBeNull()
     expect(screen.getAllByText("WASPADA").length).toBe(2) // Tanda alam and Hasil
   })
+  it("BMKG warning after the fishermen's report: follows the card, not the check stored with the report (UAT G-08, 3 Dec 2026)", () => {
+    render(<MemoryRouter><WhyPanel event={event} now={{ bmkg: "SIAGA", final: "EKSTREM" }} /></MemoryRouter>)
+    expect(screen.getByText(/level dinaikkan menjadi BAHAYA/)).toBeTruthy()
+    expect(screen.queryByText("Tanda alam dan BMKG berbeda")).toBeNull()
+    expect(screen.queryByText("AMAN")).toBeNull()
+    expect(screen.getByText("BAHAYA")).toBeTruthy()
+  })
+  it("BMKG warning ended: no longer BAHAYA in the panel either", () => {
+    const fused = { ...event, reassurance: { agreed: true, shapRisk: "SIAGA", bmkgRisk: "HIGH", finalLevel: "EKSTREM" } } as unknown as ActiveWarningEvent
+    render(<MemoryRouter><WhyPanel event={fused} now={{ bmkg: "NORMAL", final: "SIAGA" }} /></MemoryRouter>)
+    expect(screen.getByText("Tanda alam dan BMKG berbeda")).toBeTruthy()
+    expect(screen.queryByText("BAHAYA")).toBeNull()
+  })
 })
