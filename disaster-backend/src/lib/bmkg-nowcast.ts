@@ -121,7 +121,8 @@ export function capFromRss(item: RssItem): CapInfo | null {
 	const pub = Date.parse(item.pubDate);
 	const effective = textTime(text, /terjadi pada/) ?? (Number.isFinite(pub) ? pub : null);
 	const expires = textTime(text, /hingga/) ?? (effective !== null ? effective + 3 * 3600_000 : null);
-	const event = item.title.replace(/\s+di\s+[^,]+$/i, "").trim() || "Peringatan cuaca";
+	// The CAP file names the event "Hujan Lebat dan Petir" where the list's title says "disertai".
+	const event = item.title.replace(/\s+di\s+[^,]+$/i, "").replace(/\bdisertai\b/gi, "dan").trim() || "Peringatan cuaca";
 	return {
 		id: item.guid || item.link.replace(/^.*\//, "").replace(/_alert\.xml$/i, ""),
 		event, headline: item.title, description: text, effective, expires, polygons: [], areaDescs: [],
@@ -325,6 +326,16 @@ export async function noteGroupLevel(beach: string, level: string, store: Pick<t
  * "escalated" (same event, now BAHAYA), or null (a re-issue that changes nothing, or a
  * warning that ends within MIN_REMAINING_MINUTES).
  */
+/** "Hujan Lebat disertai Petir" and "Hujan Lebat dan Petir" are the same event. */
+export const eventKey = (e: string) => e.toLowerCase().replace(/\bdisertai\b/g, "dan").replace(/[^a-z]+/g, " ").trim();
+/** Same event when the words of one are all in the other ("hujan lebat dan petir" in "hujan lebat dan petir dan angin kencang"). */
+const sameEvent = (a: string, b: string) => {
+	const A = new Set(eventKey(a).split(" ").filter((x) => x && x !== "dan"));
+	const B = new Set(eventKey(b).split(" ").filter((x) => x && x !== "dan"));
+	const sub = (x: Set<string>, y: Set<string>) => x.size > 0 && [...x].every((v) => y.has(v));
+	return sub(A, B) || sub(B, A);
+};
+
 export function nowcastNews(
 	w: Pick<NowcastWarning, "event" | "expires">,
 	level: string,
@@ -333,7 +344,10 @@ export function nowcastNews(
 ): "new" | "extended" | "escalated" | null {
 	if (w.expires !== null && w.expires - now < MIN_REMAINING_MINUTES * 60_000) return null;
 	const lastActive = last && (last.expires === null || last.expires > now);
-	if (!last || !lastActive || last.event.toLowerCase() !== w.event.toLowerCase()) return "new";
+	// The same warning can come first from BMKG's list ("Hujan Lebat disertai Petir", from its title) and
+	// later from its CAP file ("Hujan Lebat dan Petir"): same warning, same end, so not news (3 Dec 2026,
+	// a second SIAGA at 19.52 for the warning already sent at 18.42).
+	if (!last || !lastActive || !sameEvent(last.event, w.event)) return "new";
 	if (level === "EKSTREM" && last.level !== "EKSTREM") return "escalated";
 	if (w.expires !== null && last.expires !== null && w.expires > last.expires + EXTENSION_MINUTES * 60_000) return "extended";
 	return null;

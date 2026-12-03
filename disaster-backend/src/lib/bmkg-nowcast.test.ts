@@ -8,6 +8,7 @@ import {
 	parseCap,
 	parseRssItems,
 	capFromRss,
+	eventKey,
 } from "./bmkg-nowcast";
 
 const RSS = `<?xml version="1.0"?><rss><channel>
@@ -158,7 +159,7 @@ describe("warning from BMKG's list while its file is not online (3 Dec 2026)", (
 	test("start, end and the kecamatan come from the text", () => {
 		const cap = capFromRss(item)!;
 		expect(cap.id).toBe("2.49.0.1.360.0.2026.12.03.10.11.003");
-		expect(cap.event).toBe("Hujan Lebat disertai Petir");
+		expect(cap.event).toBe("Hujan Lebat dan Petir");
 		expect(cap.effective).toBe(Date.parse("2026-12-03T16:52:00+07:00"));
 		expect(cap.expires).toBe(Date.parse("2026-12-03T21:13:00+07:00"));
 		expect(capAppliesToBeach("pantai_lhoknga", cap)).toBe(true);
@@ -169,5 +170,24 @@ describe("warning from BMKG's list while its file is not online (3 Dec 2026)", (
 		const cap = capFromRss({ ...item, description: "Hujan lebat akan terjadi pada 03 Desember 2026, 16.52 WIB di LHOKNGA." })!;
 		expect(cap.expires! - cap.effective!).toBe(3 * 3600_000);
 		expect(capFromRss({ ...item, description: "" })).toBeNull();
+	});
+});
+
+describe("the same warning from the list and later from its file is not sent twice (3 Dec 2026)", () => {
+	const now = Date.parse("2026-12-03T19:52:00+07:00");
+	const end = Date.parse("2026-12-03T21:13:00+07:00");
+	const last = { event: "Hujan Lebat disertai Petir", expires: end, level: "SIAGA" } as never;
+	test("CAP file of the same warning: no news", () => {
+		expect(nowcastNews({ event: "Hujan Lebat dan Petir", expires: end }, "SIAGA", last, now)).toBeNull();
+	});
+	test("other wording of the same event: no news; later end: extended; BAHAYA: escalated", () => {
+		expect(nowcastNews({ event: "Hujan lebat, petir", expires: end + 5 * 60_000 }, "SIAGA", last, now)).toBeNull();
+		expect(nowcastNews({ event: "Hujan Lebat dan Petir disertai Angin Kencang", expires: end }, "SIAGA", last, now)).toBeNull();
+		expect(nowcastNews({ event: "Hujan Lebat dan Petir", expires: end + 60 * 60_000 }, "SIAGA", last, now)).toBe("extended");
+		expect(nowcastNews({ event: "Hujan Lebat dan Petir", expires: end }, "EKSTREM", last, now)).toBe("escalated");
+	});
+	test("another event with another end is still new", () => {
+		expect(nowcastNews({ event: "Angin Kencang", expires: end + 3 * 3600_000 }, "SIAGA", last, now)).toBe("new");
+		expect(eventKey("Hujan Lebat disertai Petir")).toBe(eventKey("Hujan Lebat dan Petir"));
 	});
 });
