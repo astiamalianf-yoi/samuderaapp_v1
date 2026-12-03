@@ -31,6 +31,9 @@ export const REPORT_THRESHOLD = Math.max(1, Number(process.env.REPORT_THRESHOLD 
 // Same reporter + same sign + same beach within this window counts as one report (app and WhatsApp alike).
 // App reports need a registered fisherman (X-Fisherman-Token). WhatsApp reports are identified by the number.
 export const REPORT_REQUIRE_REGISTRATION = (process.env.REPORT_REQUIRE_REGISTRATION ?? "true") !== "false";
+// Different fishermen needed at a beach (any signs, within REPORT_WINDOW_MS) before a new warning
+// starts: 1 = one report is enough (default); 2 = "maker and checker" (production, 3 Dec 2026).
+export const REPORT_MIN_REPORTERS = Math.max(1, Number(process.env.REPORT_MIN_REPORTERS ?? 1) || 1);
 export const REPORT_REPEAT_WINDOW_MS = Number(process.env.REPORT_REPEAT_WINDOW_MS ?? 5 * 60 * 1000);
 
 export const BEACH_THRESHOLDS: Record<string, number> = Object.fromEntries(

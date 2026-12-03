@@ -13,7 +13,9 @@ import { WHATSAPP_REPORT_URL } from "../config"
 import { keepIfNotQueued } from "../lib/pendingReports"
 import { getDeviceId } from "../lib/device"
 
-type Result = { kind: "sent" | "queued" | "offline"; count: number } | { kind: "error"; message: string }
+type Result =
+  | { kind: "sent" | "queued" | "offline"; count: number; waitFor?: { others: number; minutes: number } }
+  | { kind: "error"; message: string }
 
 const newId = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -44,8 +46,12 @@ export function ReportPage() {
     setSending(true)
     const payload = { beach_location: beach, lik_codes: selected, clientReportId: newId(), createdAtClient: Date.now(), deviceId: getDeviceId() }
     try {
-      await reportService.submitReport(payload)
-      setResult({ kind: "sent", count: selected.length })
+      const r = await reportService.submitReport(payload)
+      // Production: a new warning needs a second fisherman at the beach within the hour (3 Dec 2026).
+      const min = Number(r?.minReporters) || 1
+      setResult(r?.status === "queued" && min > 1
+        ? { kind: "queued", count: selected.length, waitFor: { others: min - 1, minutes: Number(r?.windowMinutes) || 60 } }
+        : { kind: "sent", count: selected.length })
       setSelected([])
     } catch (err) {
       // Offline: the service worker keeps the report and sends it when the signal returns.
@@ -77,7 +83,9 @@ export function ReportPage() {
           <p className="text-lg max-w-sm">
             {result.kind === "offline"
               ? "Belum ada sinyal. Laporan akan terkirim otomatis saat HP tersambung lagi."
-              : `Laporan Anda dari ${getBeachMeta(beach)?.label} sudah diterima. Lihat status pantai untuk peringatan terbaru.`}
+              : result.kind === "queued" && result.waitFor
+                ? `Laporan Anda dari ${getBeachMeta(beach)?.label} sudah diterima. Peringatan dikirim setelah ${result.waitFor.others} nelayan lain juga melaporkan tanda alam di pantai ini dalam ${result.waitFor.minutes % 60 === 0 ? `${result.waitFor.minutes / 60} jam` : `${result.waitFor.minutes} menit`}.`
+                : `Laporan Anda dari ${getBeachMeta(beach)?.label} sudah diterima. Lihat status pantai untuk peringatan terbaru.`}
           </p>
           <Link to="/" className="w-full max-w-sm min-h-14 flex items-center justify-center rounded-2xl bg-sky-900 text-white text-lg font-bold">
             Lihat status pantai

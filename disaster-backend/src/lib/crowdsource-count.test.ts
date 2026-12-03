@@ -20,6 +20,7 @@ const fakeRedis = {
 	},
 	zCard: async (key: string) => (zsets.get(key) ?? []).length,
 	zRange: async (key: string) => (zsets.get(key) ?? []).map((m) => m.value),
+	keys: async (pattern: string) => [...zsets.keys()].filter((k) => k.startsWith(pattern.replace(/\*$/, ""))),
 };
 
 mock.module("./redis", () => ({ redis: fakeRedis }));
@@ -116,5 +117,47 @@ describe("five-report rule with the 5-minute repeat window", () => {
 		const r = await report(null);
 		expect(r.codeCounts["Wn-4"]).toBe(2);
 		expect(await countReporters("pantai_depok", ["Wn-4"])).toBe(2);
+	});
+});
+
+describe("maker and checker: 2 different fishermen within 1 hour, any signs (production, 3 Dec 2026)", () => {
+	const HOUR = 60 * 60 * 1000;
+	const gated = async (who: string, codes: string[], active = false) => {
+		Date.now = () => clock;
+		try {
+			return await processReport("pantai_lampuuk", codes, HOUR, 1, who, FIVE_MIN, { minReporters: 2, warningActive: active });
+		} finally {
+			Date.now = realNow;
+		}
+	};
+	test("one fisherman waits; a second one with another sign starts the warning with both signs", async () => {
+		const a = await gated("fisher:a", ["Wn-4"]);
+		expect(a.triggeredCodes).toEqual([]);
+		expect(a.reporters).toBe(1);
+		clock += 20 * 60 * 1000;
+		const b = await gated("fisher:b", ["Wn-2"]);
+		expect(b.triggeredCodes.sort()).toEqual(["Wn-2", "Wn-4"]);
+		expect(b.reporters).toBe(2);
+	});
+	test("the same fisherman twice is still one person", async () => {
+		await gated("fisher:a", ["Wn-4"]);
+		clock += 10 * 60 * 1000;
+		expect((await gated("fisher:a", ["Wn-1"])).triggeredCodes).toEqual([]);
+	});
+	test("more than 1 hour apart: no warning", async () => {
+		await gated("fisher:a", ["Wn-4"]);
+		clock += 61 * 60 * 1000;
+		expect((await gated("fisher:b", ["Wn-2"])).triggeredCodes).toEqual([]);
+	});
+	test("while a warning is active, one report joins it as before", async () => {
+		expect((await gated("fisher:c", ["Wn-1"], true)).triggeredCodes).toEqual(["Wn-1"]);
+	});
+	test("default (1): one report starts a warning, as on staging", async () => {
+		Date.now = () => clock;
+		try {
+			expect((await processReport("pantai_lampuuk", ["Wn-4"], HOUR, 1, "fisher:a", FIVE_MIN)).triggeredCodes).toEqual(["Wn-4"]);
+		} finally {
+			Date.now = realNow;
+		}
 	});
 });

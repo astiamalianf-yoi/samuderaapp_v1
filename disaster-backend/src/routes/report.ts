@@ -28,6 +28,7 @@ import {
 	REPORT_REPEAT_WINDOW_MS,
 	REPORT_REQUIRE_REGISTRATION,
 	REPORT_THRESHOLD,
+	REPORT_MIN_REPORTERS,
 	BEACH_THRESHOLDS,
 	ACTIVE_WARNING_TTL_SECONDS,
 } from "../config";
@@ -199,13 +200,15 @@ route.post("/report", async (c) => {
 					userId: reporterUserId,
 					deviceId: typeof input.deviceId === "string" ? input.deviceId : null,
 				});
-		const { triggeredCodes, codeCounts, duplicateCodes } = await processReport(
+		const warningActive = REPORT_MIN_REPORTERS > 1 ? (await getActiveWarning(beachLocation)) !== null : false;
+		const { triggeredCodes, codeCounts, duplicateCodes, reporters: queuedReporters, minReporters } = await processReport(
 			beachLocation,
 			input.lik_codes,
 			REPORT_WINDOW_MS,
 			threshold,
 			reporterKey,
 			REPORT_REPEAT_WINDOW_MS,
+			{ minReporters: REPORT_MIN_REPORTERS, warningActive },
 		);
 		if (fisherman) {
 			// His activity raises his profile (reports per month, signs used); see adaptive-profile.ts.
@@ -223,7 +226,7 @@ route.post("/report", async (c) => {
 				beachLocation,
 				lik_codes: input.lik_codes,
 			});
-			return c.json({ ok: true, reportId, serverTimestamp, status: "queued", reportCounts: codeCounts, threshold, duplicateCodes });
+			return c.json({ ok: true, reportId, serverTimestamp, status: "queued", reportCounts: codeCounts, threshold, duplicateCodes, reporters: queuedReporters, minReporters, windowMinutes: Math.round(REPORT_WINDOW_MS / 60000) });
 		}
 
 		// Threshold hit — proceed to ML

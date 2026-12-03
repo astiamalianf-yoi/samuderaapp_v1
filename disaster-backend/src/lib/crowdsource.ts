@@ -64,7 +64,8 @@ export async function processReport(
 	threshold: number,
 	reporterKey: string | null = null,
 	repeatWindowMs: number = DEFAULT_REPEAT_WINDOW_MS,
-): Promise<{ triggeredCodes: string[]; codeCounts: Record<string, number>; duplicateCodes: string[] }> {
+	gate: { minReporters?: number; warningActive?: boolean } = {},
+): Promise<{ triggeredCodes: string[]; codeCounts: Record<string, number>; duplicateCodes: string[]; reporters?: number; minReporters?: number }> {
 	const now = Date.now();
 	const windowStart = now - windowMs;
 	const triggeredCodes: string[] = [];
@@ -98,6 +99,26 @@ export async function processReport(
 		if (counted && count >= threshold) {
 			triggeredCodes.push(code);
 		}
+	}
+
+	// "Maker and checker" (production, 3 Dec 2026): a new warning needs at least `minReporters`
+	// different people at the beach within the window, with any signs. Their signs together start
+	// the warning. While a warning is active, a single report still joins it as before.
+	const minReporters = Math.max(1, gate.minReporters ?? 1);
+	if (minReporters > 1 && !gate.warningActive && triggeredCodes.length > 0) {
+		const prefix = `${QUEUE_PREFIX}:${beachLocation}:`;
+		const keys = await redis.keys(`${prefix}*`);
+		const queued: string[] = [];
+		for (const k of keys) {
+			await redis.zRemRangeByScore(k, 0, windowStart);
+			const n = await redis.zCard(k);
+			if (n === 0) continue;
+			const code = k.slice(prefix.length);
+			queued.push(likCodes.find((c) => c.toLowerCase() === code) ?? code.replace(/^wn-/, "Wn-"));
+		}
+		const reporters = (await reportersOf(beachLocation, queued)).length;
+		if (reporters < minReporters) return { triggeredCodes: [], codeCounts, duplicateCodes, reporters, minReporters };
+		return { triggeredCodes: queued, codeCounts, duplicateCodes, reporters, minReporters };
 	}
 
 	return { triggeredCodes, codeCounts, duplicateCodes };

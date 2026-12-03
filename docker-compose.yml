@@ -78,6 +78,11 @@ services:
       # .env if needed; per beach: REPORT_THRESHOLD_BEACHES="pantai_lampuuk=3,pantai_lhoknga=5"
       REPORT_THRESHOLD: ${REPORT_THRESHOLD:-1}
       REPORT_THRESHOLD_BEACHES: ${REPORT_THRESHOLD_BEACHES:-}
+      # "Maker and checker": different fishermen needed (any signs, within REPORT_WINDOW_MS) before a new
+      # warning starts. 1 = one report is enough (staging). Production (3 Dec 2026): 2 within 1 hour,
+      # i.e. REPORT_MIN_REPORTERS=2 and REPORT_WINDOW_MS=3600000 in /root/samudra-com/.env.
+      REPORT_MIN_REPORTERS: ${REPORT_MIN_REPORTERS:-1}
+      REPORT_WINDOW_MS: ${REPORT_WINDOW_MS:-86400000}
       GROUP_CLASS_MODE: ${GROUP_CLASS_MODE:-majority}
       GROUP_MAJORITY_MIN: ${GROUP_MAJORITY_MIN:-10}
       # "Profil Anda" box on the Profil page (five tipping points, colours only). Shown by default;

@@ -30,6 +30,10 @@ export interface ReportResponse {
   success: boolean;
   alertId?: string;
   message?: string;
+  /** "queued": no warning yet (e.g. waiting for a second fisherman, production). */
+  status?: "queued" | "triggered" | string;
+  minReporters?: number;
+  windowMinutes?: number;
 }
 
 // History Types

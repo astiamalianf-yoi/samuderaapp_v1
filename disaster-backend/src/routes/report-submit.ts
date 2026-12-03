@@ -25,6 +25,7 @@ import {
 	REPORT_WINDOW_MS,
 	REPORT_REPEAT_WINDOW_MS,
 	REPORT_THRESHOLD,
+	REPORT_MIN_REPORTERS,
 	BEACH_THRESHOLDS,
 	ACTIVE_WARNING_TTL_SECONDS,
 } from "../config";
@@ -88,13 +89,15 @@ route.get("/report/submit", async (c) => {
 	const reporterKey = registered
 		? fishermanReporterKey(registered)
 		: reporterKeyFor(isWA ? { waSender: reporterRaw } : { deviceId: reporterRaw });
-	const { triggeredCodes, codeCounts, duplicateCodes } = await processReport(
+	const warningActive = REPORT_MIN_REPORTERS > 1 ? (await getActiveWarning(beachLocation)) !== null : false;
+	const { triggeredCodes, codeCounts, duplicateCodes, reporters: queuedReporters, minReporters } = await processReport(
 		beachLocation,
 		lik_codes,
 		REPORT_WINDOW_MS,
 		threshold,
 		reporterKey,
 		REPORT_REPEAT_WINDOW_MS,
+		{ minReporters: REPORT_MIN_REPORTERS, warningActive },
 	);
 	const counted = (duplicateCodes ?? []).length < lik_codes.length;
 	let heldForRegistration = false;
@@ -130,6 +133,9 @@ route.get("/report/submit", async (c) => {
 			reportCounts: codeCounts,
 			threshold,
 			duplicateCodes,
+			reporters: queuedReporters,
+			minReporters,
+			windowMinutes: Math.round(REPORT_WINDOW_MS / 60000),
 			registered: Boolean(registered),
 			heldForRegistration,
 		});

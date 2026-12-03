@@ -224,6 +224,21 @@ async function handleLapor(text: string, chatId: string, sender?: string): Promi
 			].join("\n");
 		}
 
+		const minReporters = Number(data.minReporters) || 1;
+		if (minReporters > 1) {
+			// "Maker and checker": a warning starts when another fisherman also reports here in time.
+			const minutes = Number(data.windowMinutes) || 60;
+			const waktu = minutes % 60 === 0 ? `${minutes / 60} jam` : `${minutes} menit`;
+			return [
+				"✅ Laporan diterima, Bang!",
+				`Tanda: ${signText}`,
+				`Pantai: ${beachName}`,
+				`ℹ️ Peringatan dikirim ke grup setelah ${minReporters - 1 === 1 ? "1 nelayan lain" : `${minReporters - 1} nelayan lain`} juga melaporkan tanda alam di pantai ini dalam ${waktu}.`,
+				...syncNote(data, sender),
+				...followupLines(data, sender),
+			].join("\n");
+		}
+
 		return [
 			"✅ Laporan diterima, Bang!",
 			`Tanda: ${signText}`,
