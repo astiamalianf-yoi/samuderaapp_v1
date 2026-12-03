@@ -63,6 +63,56 @@ export function mapCapToAlert(
   }
 }
 
+const MONTHS: Record<string, number> = {
+  january: 0, januari: 0, february: 1, februari: 1, march: 2, maret: 2, april: 3, may: 4, mei: 4, june: 5, juni: 5,
+  july: 6, juli: 6, august: 7, agustus: 7, september: 8, october: 9, oktober: 9, november: 10, december: 11, desember: 11,
+}
+const ZONE: Record<string, number> = { WIB: 7, WITA: 8, WIT: 9 }
+
+/** "… pada 03 December 2026, 16:52 WIB …" -> ISO time, after the given words. */
+function textTime(text: string, after: string): string | null {
+  const m = new RegExp(`${after}\\s*(\\d{1,2})\\s+([A-Za-z]+)\\s+(\\d{4}),?\\s*(\\d{1,2})[:.](\\d{2})\\s*(WIB|WITA|WIT)`, "i").exec(text)
+  if (!m) return null
+  const month = MONTHS[m[2]!.toLowerCase()]
+  if (month === undefined) return null
+  return new Date(Date.UTC(Number(m[3]), month, Number(m[1]), Number(m[4]) - ZONE[m[6]!.toUpperCase()]!, Number(m[5]))).toISOString()
+}
+
+/**
+ * BMKG lists a new warning before its CAP file is online (3 Dec 2026: the Aceh warning of 16.42 for
+ * Lhoknga was still 404 two hours later). The list's own text says when it starts and ends and which
+ * kecamatan it covers, so until the file can be read the warning is taken from the list.
+ */
+export function mapRssToAlert(
+  item: { title: string; pubDate: string; link: string; description: string },
+  selectedBeach?: BeachLocation,
+): WeatherAlertProps | null {
+  const description = item.description.trim()
+  if (!description) return null
+  const pub = Date.parse(item.pubDate)
+  const effective = textTime(description, "terjadi pada") ?? (Number.isFinite(pub) ? new Date(pub).toISOString() : "")
+  const expires = textTime(description, "hingga") ?? (effective ? new Date(Date.parse(effective) + 3 * 3600_000).toISOString() : "")
+  const event = item.title.replace(/\s+di\s+[^,]+$/i, "").trim() || "Peringatan Cuaca"
+  const appliesToBeach = selectedBeach
+    ? capAppliesToBeach(selectedBeach, { polygons: [], areaDescs: [], description, headline: item.title })
+    : true
+  const expiresAt = expires ? Date.parse(expires) : NaN
+  const effectiveAt = effective ? Date.parse(effective) : NaN
+  return {
+    alertKey: item.link,
+    location: extractLocation(item.title, item.title),
+    date: formatDateToID(effective || item.pubDate),
+    start: formatTimeWIB(effective),
+    end: formatTimeWIB(expires),
+    condition: event,
+    forecast: description,
+    recommendation: buildRecommendation(event, description),
+    appliesToBeach,
+    expiresAt: Number.isFinite(expiresAt) ? expiresAt : undefined,
+    effectiveAt: Number.isFinite(effectiveAt) ? effectiveAt : undefined,
+  }
+}
+
 /** Loads one BMKG warning by its CAP link (used by the detail page when opened directly). */
 export function useCapAlert(link: string | null) {
   const [alert, setAlert] = useState<WeatherAlertProps | null>(null)
@@ -75,12 +125,22 @@ export function useCapAlert(link: string | null) {
     }
     const controller = new AbortController()
     setLoading(true)
-    fetch(proxifyBmkgUrl(link, PROXY_REPLACEMENTS), { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) throw new Error(`CAP status ${res.status}`)
-        return res.text()
+    // The file may not be online yet (3 Dec 2026): then the same warning from BMKG's list.
+    const fromList = async () => {
+      const res = await fetch(WEATHER_CONFIG.BMKG_RSS_PROXY, { signal: controller.signal })
+      if (!res.ok) throw new Error(`RSS status ${res.status}`)
+      const items = Array.from(new DOMParser().parseFromString(await res.text(), "application/xml").querySelectorAll("item"))
+      const it = items.find((x) => (x.querySelector("link")?.textContent ?? "").trim() === link)
+      const a = it && mapRssToAlert({
+        title: it.querySelector("title")?.textContent ?? "", pubDate: it.querySelector("pubDate")?.textContent ?? "",
+        link, description: it.querySelector("description")?.textContent ?? "",
       })
-      .then((text) => setAlert(mapCapToAlert(text, { title: "", pubDate: "", link })))
+      if (!a) throw new Error("CAP not online and not in the list")
+      return a
+    }
+    fetch(proxifyBmkgUrl(link, PROXY_REPLACEMENTS), { signal: controller.signal })
+      .then(async (res) => (res.ok ? mapCapToAlert(await res.text(), { title: "", pubDate: "", link }) : fromList()))
+      .then((a) => setAlert(a))
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === "AbortError") return
         console.error(err)
@@ -143,18 +203,21 @@ export function useWeatherAlerts(selectedBeach?: BeachLocation, disableFilter: b
           const title = item.querySelector("title")?.textContent ?? ""
           const link = item.querySelector("link")?.textContent ?? ""
           const pubDate = item.querySelector("pubDate")?.textContent ?? ""
+          const description = item.querySelector("description")?.textContent ?? ""
 
           if (!link) continue
 
+          // One missing warning file must not hide the others (3 Dec 2026): use the list's own text
+          // while the file is not online, and skip the warning only when there is no text either.
           const proxiedLink = proxifyBmkgUrl(link, PROXY_REPLACEMENTS)
-          const capRes = await fetch(proxiedLink, { signal: controller.signal })
-
-          if (!capRes.ok) {
-            throw new Error(`CAP status ${capRes.status}`)
-          }
-
-          const capText = await capRes.text()
-          const mappedAlert = mapCapToAlert(capText, { title, pubDate, link }, selectedBeach)
+          const capRes = await fetch(proxiedLink, { signal: controller.signal }).catch((err: unknown) => {
+            if (err instanceof DOMException && err.name === "AbortError") throw err
+            return null
+          })
+          const mappedAlert = capRes?.ok
+            ? mapCapToAlert(await capRes.text(), { title, pubDate, link }, selectedBeach)
+            : mapRssToAlert({ title, pubDate, link, description }, selectedBeach)
+          if (!mappedAlert) continue
           const appliesToBeach = mappedAlert.appliesToBeach
           
           mappedAlerts.push(mappedAlert)

@@ -104,26 +104,37 @@ describe('useWeatherAlerts', () => {
     expect(result.current.alerts).toEqual([])
   })
 
-  it('skips items when CAP fetch fails', async () => {
-    const rss = makeRss(RSS_ITEM('Cuaca Bantul', 'https://www.bmkg.go.id/cap/1.xml'))
-    // RSS fetch ok
-    vi.mocked(fetch).mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      text: () => Promise.resolve(rss),
-    } as unknown as Response)
-    // CAP fetch not ok
-    vi.mocked(fetch).mockResolvedValueOnce({
-      ok: false,
-      status: 404,
-      text: () => Promise.resolve('not found'),
-    } as unknown as Response)
+  it('a missing CAP file (404): the warning comes from the list text, the others still load (3 Dec 2026)', async () => {
+    const item = `<item><title>Hujan Lebat disertai Petir di Aceh</title><link>https://www.bmkg.go.id/cap/CAH3.xml</link>
+      <description>Hujan lebat disertai petir akan terjadi pada 03 December 2026, 16:52 WIB di sebagian wilayah Aceh, khususnya di INDRAPURI, LHOKNGA, MONTASIK. Kondisi diperkirakan dapat berlangsung hingga 03 December 2026, 21:13 WIB.</description>
+      <pubDate>Thu, 03 Dec 2026 16:42:00 +0700</pubDate></item>`
+    const rss = makeRss(item + RSS_ITEM('Cuaca Aceh', 'https://www.bmkg.go.id/cap/2.xml'))
+    vi.mocked(fetch).mockResolvedValueOnce({ ok: false, status: 404, text: () => Promise.resolve('') } as unknown as Response) // sim feed off
+    vi.mocked(fetch).mockResolvedValueOnce({ ok: true, status: 200, text: () => Promise.resolve(rss) } as unknown as Response)
+    vi.mocked(fetch).mockResolvedValueOnce({ ok: false, status: 404, text: () => Promise.resolve('not found') } as unknown as Response)
+    vi.mocked(fetch).mockResolvedValueOnce({ ok: true, status: 200, text: () => Promise.resolve(CAP_XML()) } as unknown as Response)
 
-    const { result } = renderHook(() => useWeatherAlerts())
-
+    const { result } = renderHook(() => useWeatherAlerts('pantai_lhoknga' as never))
     await waitFor(() => expect(result.current.loading).toBe(false))
 
-    expect(result.current.error).toBe('Gagal memuat data peringatan cuaca.')
+    expect(result.current.error).toBeNull()
+    expect(result.current.alerts).toHaveLength(2)
+    const fromList = result.current.alerts.find((a) => a.alertKey === 'https://www.bmkg.go.id/cap/CAH3.xml')!
+    expect(fromList.appliesToBeach).toBe(true)
+    expect(fromList.condition).toBe('Hujan Lebat disertai Petir')
+    expect(fromList.effectiveAt).toBe(Date.parse('2026-12-03T16:52:00+07:00'))
+    expect(fromList.expiresAt).toBe(Date.parse('2026-12-03T21:13:00+07:00'))
+  })
+
+  it('a missing CAP file without list text is skipped, without an error', async () => {
+    const rss = makeRss(RSS_ITEM('Cuaca Bantul', 'https://www.bmkg.go.id/cap/1.xml'))
+    vi.mocked(fetch).mockResolvedValueOnce({ ok: false, status: 404, text: () => Promise.resolve('') } as unknown as Response)
+    vi.mocked(fetch).mockResolvedValueOnce({ ok: true, status: 200, text: () => Promise.resolve(rss) } as unknown as Response)
+    vi.mocked(fetch).mockResolvedValueOnce({ ok: false, status: 404, text: () => Promise.resolve('not found') } as unknown as Response)
+    const { result } = renderHook(() => useWeatherAlerts())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.error).toBeNull()
+    expect(result.current.alerts).toEqual([])
   })
 
   it('filters alerts by selectedBeach using title keywords', async () => {

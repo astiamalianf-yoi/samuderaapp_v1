@@ -34,4 +34,11 @@ describe("BMKG check log (3 Dec 2026)", () => {
 		L.logBmkgCapFailed("https://x/a.xml"); L.logBmkgCapFailed("https://x/a.xml");
 		expect(rows().map((r) => r.kind)).toEqual(["feed_failed", "feed_ok", "cap_failed"]);
 	});
+	test("a warning taken from BMKG's list is logged as first_seen_list, and again as first_seen when its file is read", () => {
+		sqlite.run("delete from bmkg_warning_log"); L.resetBmkgLogState();
+		L.logBmkgFirstSeen({ id: "g-3", beaches: ["pantai_lhoknga"], source: "list" });
+		L.logBmkgFirstSeen({ id: "g-3", beaches: ["pantai_lhoknga"], source: "list" });
+		L.logBmkgFirstSeen({ id: "g-3", beaches: ["pantai_lhoknga"], source: "cap" });
+		expect(rows().map((r) => r.kind)).toEqual(["first_seen_list", "first_seen"]);
+	});
 });

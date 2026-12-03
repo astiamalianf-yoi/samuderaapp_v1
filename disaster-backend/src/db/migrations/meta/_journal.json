@@ -99,6 +99,13 @@
       "when": 1796299200000,
       "tag": "0013_bmkg_warning_log",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1796301000000,
+      "tag": "0014_bmkg_log_list",
+      "breakpoints": true
     }
   ]
 }

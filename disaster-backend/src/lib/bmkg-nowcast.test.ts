@@ -7,6 +7,7 @@ import {
 	shortNowcastDescription,
 	parseCap,
 	parseRssItems,
+	capFromRss,
 } from "./bmkg-nowcast";
 
 const RSS = `<?xml version="1.0"?><rss><channel>
@@ -141,5 +142,32 @@ describe("noteGroupLevel (Lampuuk, 1 Dec 2026)", () => {
 		const s = store({});
 		await noteGroupLevel("pantai_lampuuk", "EKSTREM", s as never);
 		expect(s.m.size).toBe(0);
+	});
+});
+
+describe("warning from BMKG's list while its file is not online (3 Dec 2026)", () => {
+	const item = {
+		title: "Hujan Lebat disertai Petir di Aceh", link: "https://www.bmkg.go.id/alerts/nowcast/id/CAH20261203003_alert.xml",
+		guid: "2.49.0.1.360.0.2026.12.03.10.11.003", pubDate: "Thu, 03 Dec 2026 16:42:00 +0700",
+		description: "Hujan lebat disertai petir akan terjadi pada 03 December 2026, 16:52 WIB di sebagian wilayah Aceh, khususnya di DANAU PARIS, INDRAPURI, KOTA JANTHO, LEUPUNG, LHOKNGA, MONTASIK, PEUNARON. Kondisi ini berpotensi menimbulkan dampak berupa jarak pandang berkurang. Kondisi diperkirakan dapat berlangsung hingga 03 December 2026, 21:13 WIB.",
+	};
+	test("the list item carries the description, id and time", () => {
+		const rss = `<rss><channel><item><title>${item.title}</title><link>${item.link}</link><description>${item.description}</description><guid isPermaLink="false">${item.guid}</guid><pubDate>${item.pubDate}</pubDate></item></channel></rss>`;
+		expect(parseRssItems(rss)[0]).toEqual(item);
+	});
+	test("start, end and the kecamatan come from the text", () => {
+		const cap = capFromRss(item)!;
+		expect(cap.id).toBe("2.49.0.1.360.0.2026.12.03.10.11.003");
+		expect(cap.event).toBe("Hujan Lebat disertai Petir");
+		expect(cap.effective).toBe(Date.parse("2026-12-03T16:52:00+07:00"));
+		expect(cap.expires).toBe(Date.parse("2026-12-03T21:13:00+07:00"));
+		expect(capAppliesToBeach("pantai_lhoknga", cap)).toBe(true);
+		expect(capAppliesToBeach("pantai_lampuuk", cap)).toBe(true);
+		expect(capAppliesToBeach("pantai_ulee_lheue", cap)).toBe(false);
+	});
+	test("no end in the text: 3 hours after the start; no text: nothing", () => {
+		const cap = capFromRss({ ...item, description: "Hujan lebat akan terjadi pada 03 Desember 2026, 16.52 WIB di LHOKNGA." })!;
+		expect(cap.expires! - cap.effective!).toBe(3 * 3600_000);
+		expect(capFromRss({ ...item, description: "" })).toBeNull();
 	});
 });

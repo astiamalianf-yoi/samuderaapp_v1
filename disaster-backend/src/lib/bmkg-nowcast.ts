@@ -83,10 +83,49 @@ function tagAll(xml: string, tag: string): string[] {
 
 const tag = (xml: string, name: string) => tagAll(xml, name)[0] ?? "";
 
-export function parseRssItems(xml: string): { title: string; link: string }[] {
+export type RssItem = { title: string; link: string; description: string; guid: string; pubDate: string };
+
+export function parseRssItems(xml: string): RssItem[] {
 	return tagAll(xml, "item")
-		.map((item) => ({ title: tag(item, "title"), link: tag(item, "link") }))
+		.map((item) => ({
+			title: tag(item, "title"), link: tag(item, "link"), description: tag(item, "description"),
+			guid: tag(item, "guid"), pubDate: tag(item, "pubDate"),
+		}))
 		.filter((i) => i.link);
+}
+
+const MONTHS: Record<string, number> = {
+	january: 0, januari: 0, february: 1, februari: 1, march: 2, maret: 2, april: 3, may: 4, mei: 4, june: 5, juni: 5,
+	july: 6, juli: 6, august: 7, agustus: 7, september: 8, october: 9, oktober: 9, november: 10, december: 11, desember: 11,
+};
+const ZONE: Record<string, number> = { WIB: 7, WITA: 8, WIT: 9 };
+
+/** "03 December 2026, 16:52 WIB" (after `after`) -> epoch ms. */
+function textTime(text: string, after: RegExp): number | null {
+	const m = new RegExp(`${after.source}\\s*(\\d{1,2})\\s+([A-Za-z]+)\\s+(\\d{4}),?\\s*(\\d{1,2})[:.](\\d{2})\\s*(WIB|WITA|WIT)`, "i").exec(text);
+	if (!m) return null;
+	const month = MONTHS[m[2]!.toLowerCase()];
+	if (month === undefined) return null;
+	return Date.UTC(Number(m[3]), month, Number(m[1]), Number(m[4]) - ZONE[m[6]!.toUpperCase()]!, Number(m[5]));
+}
+
+/**
+ * BMKG lists a new warning before its CAP file is online: on 3 Dec 2026 the Aceh warning of 16.42
+ * (Lhoknga, until 21.13) was still 404 two hours later, and the 12.32 warning was only read at 14.07.
+ * The list itself says when it starts and ends and which kecamatan it covers, so until the CAP file
+ * can be read, the warning is taken from the list (no polygon; the beach check uses the names).
+ */
+export function capFromRss(item: RssItem): CapInfo | null {
+	const text = item.description;
+	if (!text) return null;
+	const pub = Date.parse(item.pubDate);
+	const effective = textTime(text, /terjadi pada/) ?? (Number.isFinite(pub) ? pub : null);
+	const expires = textTime(text, /hingga/) ?? (effective !== null ? effective + 3 * 3600_000 : null);
+	const event = item.title.replace(/\s+di\s+[^,]+$/i, "").trim() || "Peringatan cuaca";
+	return {
+		id: item.guid || item.link.replace(/^.*\//, "").replace(/_alert\.xml$/i, ""),
+		event, headline: item.title, description: text, effective, expires, polygons: [], areaDescs: [],
+	};
 }
 
 export type CapInfo = NowcastWarning & { polygons: string[]; areaDescs: string[] };
@@ -188,10 +227,14 @@ export async function fetchNowcastByBeach(now = Date.now()): Promise<NowcastByBe
 	const items = parseRssItems(rss).filter((i) => PROVINCE_KEYWORDS.some((k) => i.title.toLowerCase().includes(k)));
 	for (const item of items.slice(0, 15)) {
 		const xml = await fetchText(item.link);
-		const cap = xml ? parseCap(xml) : null;
+		let cap = xml ? parseCap(xml) : null;
+		let fromList = false;
 		if (!xml) {
-			Object.defineProperty(out, "incomplete", { value: true, enumerable: false, configurable: true });
 			logBmkgCapFailed(item.link);
+			cap = capFromRss(item);
+			fromList = cap !== null;
+			// Without the file nor a usable text, a missing warning must not be taken as ended.
+			if (!cap) Object.defineProperty(out, "incomplete", { value: true, enumerable: false, configurable: true });
 		}
 		if (!cap || (cap.expires !== null && cap.expires <= now)) continue;
 		const matched: string[] = [];
@@ -202,7 +245,7 @@ export async function fetchNowcastByBeach(now = Date.now()): Promise<NowcastByBe
 			}
 		}
 		// Kept for explaining a late warning afterwards (3 Dec 2026), also when it names no field beach.
-		logBmkgFirstSeen({ ...cap, sent: tag(xml ?? "", "sent") || null, beaches: matched, url: item.link });
+		logBmkgFirstSeen({ ...cap, sent: tag(xml ?? "", "sent") || item.pubDate || null, beaches: matched, url: item.link, source: fromList ? "list" : "cap" });
 	}
 	return out;
 }
