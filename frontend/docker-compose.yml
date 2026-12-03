@@ -14,7 +14,7 @@ services:
       # Konfigurasi Router (HTTP)
       - "traefik.http.routers.samudra-frontend.rule=Host(`samudraapp.com`) || Host(`www.samudraapp.com`)"
       - "traefik.http.routers.samudra-frontend.entrypoints=websecure" # Gunakan websecure jika Traefik melayani HTTPS
-      - "traefik.http.routers.samudra-frontend.tls.certresolver=myresolver" # Sesuaikan 'myresolver' dengan certresolver di traefik temannya
+      - "traefik.http.routers.samudra-frontend.tls.certresolver=letsencrypt" # harus sama dengan certificatesresolvers.<nama> di /opt/traefik/docker-compose.yml
       
       # Konfigurasi Service
       - "traefik.http.services.samudra-frontend.loadbalancer.server.port=80"
