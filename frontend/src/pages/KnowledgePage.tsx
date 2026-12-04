@@ -122,7 +122,8 @@ export function KnowledgePage() {
                   <p><b>Pemakaian</b>: jumlah catatan tanda ini (survei + laporan nelayan), langsung dihitung.</p>
                   <p>
                     Kedua nilai dibandingkan antar 17 tanda (skala 0–1, min-max). Tanda dengan kurang dari 20 catatan masuk
-                    "Belum cukup data". "Sangat dipercaya" adalah tanda di atas jarak nilai terbesar di setengah atas urutan.
+                    "Belum cukup data". Tanda yang cukup data diurutkan dari indeks tertinggi. "Sangat dipercaya" adalah tanda di atas
+                    penurunan nilai besar pertama dari atas, yaitu selisih terbesar antara dua tanda berurutan pada separuh atas urutan.
                   </p>
                 </div>
               )}
