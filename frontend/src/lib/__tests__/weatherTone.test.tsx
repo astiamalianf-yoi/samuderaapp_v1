@@ -176,3 +176,23 @@ describe("Gelombang detail page inside SAMUDRA (7 Dec 2026)", () => {
     expect(document.querySelector('a[href^="https://www.bmkg.go.id"]')).toBeNull()
   })
 })
+
+describe("Sea wind from BMKG Maritim, display only (7 Dec 2026, option A)", () => {
+  const sea: WaveInfo = { area: "P.A.05", areaName: "Perairan Aceh Besar - Meulaboh", height: 1.1, category: "Rendah", slotTime: null, issued: null,
+    windKt: 4, gustKt: 16, windFrom: "Timur Laut", warning: null, warningPeriod: null }
+  it("Angin box shows wind at sea with gusts", () => {
+    render(<MemoryRouter><BmkgMarineCard data={base} waves={sea} /></MemoryRouter>)
+    expect(screen.getByText("Angin di laut")).toBeTruthy()
+    expect(screen.getByText("7.4 km/jam")).toBeTruthy()
+    expect(screen.getByText("4 knot · hembusan 16 knot · dari Timur Laut")).toBeTruthy()
+  })
+  it("without sea wind the village forecast stays", () => {
+    render(<MemoryRouter><BmkgMarineCard data={base} waves={{ ...sea, windKt: null }} /></MemoryRouter>)
+    expect(screen.getByText("Angin")).toBeTruthy()
+    expect(screen.getByText("3 km/jam")).toBeTruthy()
+  })
+  it("strong sea wind colours the box, as the village wind did (30 km/h = 16.2 knot)", () => {
+    const { container } = render(<MemoryRouter><BmkgMarineCard data={base} waves={{ ...sea, windKt: 17 }} /></MemoryRouter>)
+    expect(container.querySelector('[data-tone="waspada"]')!.textContent).toContain("Angin di laut")
+  })
+})

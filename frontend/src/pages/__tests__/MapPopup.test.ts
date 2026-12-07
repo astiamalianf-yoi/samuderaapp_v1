@@ -40,3 +40,11 @@ describe("map popup: waves (7 Dec 2026)", () => {
   })
   it("no wave data: no lines", () => expect(waveLines(null)).toEqual({ now: null, warning: null }))
 })
+
+describe("map popup: wind at sea (7 Dec 2026)", () => {
+  it("uses BMKG Maritim's sea wind in the forecast line when there is one", () => {
+    const st = { ...base(), waves: { area: "P.A.05", areaName: "Perairan Aceh Besar - Meulaboh", height: 1.1, category: "Rendah", slotTime: null, issued: null,
+      windKt: 4, gustKt: 16, windFrom: "Timur Laut", warning: null, warningPeriod: null } }
+    expect(popupLines(st, "Pantai Lhoknga").forecast).toContain("angin laut ±7.4 km/jam dari Timur Laut (hembusan 16 knot)")
+  })
+})

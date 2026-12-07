@@ -11,12 +11,16 @@ export interface WaveInfo {
   height: number | null;
   category: string | null;
   slotTime: number | null;
+  /** Sea wind of the current slot, knots (display only, 7 Dec 2026). */
+  windKt?: number | null;
+  gustKt?: number | null;
+  windFrom?: string | null;
   issued: number | null;
   station?: string | null;
   warning: { category: string; validFrom: number | null; validUntil: number | null; synoptic: string | null } | null;
   warningPeriod: { validFrom: number | null; validUntil: number | null; synoptic: string | null } | null;
   /** Every forecast slot (hourly on day 1, then every 3 hours). */
-  slots?: { time: number; height: number | null; category: string | null }[];
+  slots?: { time: number; height: number | null; category: string | null; windKt?: number | null; gustKt?: number | null; windFrom?: string | null }[];
 }
 
 export interface BmkgData {

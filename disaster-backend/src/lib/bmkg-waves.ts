@@ -33,16 +33,20 @@ export type WaveInfo = {
 	height: number | null; // metres, for the current forecast slot
 	category: string | null; // BMKG wave_cat of that slot
 	slotTime: number | null; // ms, start of that slot
+	/** Sea wind of that slot (knots): shown in the Angin box, display only (7 Dec 2026, option A). */
+	windKt: number | null;
+	gustKt: number | null;
+	windFrom: string | null;
 	issued: number | null; // ms, when BMKG issued the forecast
 	station: string | null; // BMKG station that issued it (detail page credit)
 	warning: { category: string; validFrom: number | null; validUntil: number | null; synoptic: string | null } | null; // high-wave warning
 	/** Every forecast slot (hourly on day 1, then every 3 hours), for the "Per jam" page. */
-	slots: { time: number; height: number | null; category: string | null }[];
+	slots: { time: number; height: number | null; category: string | null; windKt: number | null; gustKt: number | null; windFrom: string | null }[];
 	/** Period of BMKG's high-wave warning for the region, also when this sea area is not on it. */
 	warningPeriod: { validFrom: number | null; validUntil: number | null; synoptic: string | null } | null;
 };
 
-type Slot = { time: string; wave_height?: number; wave_cat?: string };
+type Slot = { time: string; wave_height?: number; wave_cat?: string; wind_speed?: number; wind_gust?: number; wind_from?: string };
 type Perairan = { code?: string; name?: { id?: string }; issued?: string; [k: string]: unknown };
 type Region = { valid_from?: string; valid_until?: string; time_zone?: string; synoptic?: { id?: string }; warning?: Record<string, { code: string }[]> };
 type WaveWarning = { regions?: Record<string, Region> };
@@ -107,10 +111,16 @@ export function waveInfo(area: string, p: Perairan | null, ww: WaveWarning | nul
 		height: typeof slot?.wave_height === "number" ? slot.wave_height : null,
 		category: slot?.wave_cat ?? null,
 		slotTime: utcTime(slot?.time),
+		windKt: typeof slot?.wind_speed === "number" ? slot.wind_speed : null,
+		gustKt: typeof slot?.wind_gust === "number" ? slot.wind_gust : null,
+		windFrom: slot?.wind_from ?? null,
 		issued: utcTime(p?.issued ?? null),
 		station: typeof p?.nama_stasiun === "string" ? p.nama_stasiun : null,
 		warning: warningFor(ww, area),
-		slots: p ? sortedSlots(p).map(({ s, t }) => ({ time: t, height: typeof s.wave_height === "number" ? s.wave_height : null, category: s.wave_cat ?? null })) : [],
+		slots: p ? sortedSlots(p).map(({ s, t }) => ({
+			time: t, height: typeof s.wave_height === "number" ? s.wave_height : null, category: s.wave_cat ?? null,
+			windKt: typeof s.wind_speed === "number" ? s.wind_speed : null, gustKt: typeof s.wind_gust === "number" ? s.wind_gust : null, windFrom: s.wind_from ?? null,
+		})) : [],
 		warningPeriod: periodFor(ww, area),
 	};
 }

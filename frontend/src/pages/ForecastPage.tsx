@@ -6,7 +6,7 @@ import type { BeachLocation } from "../types/api"
 import { useAllWeatherForecasts, type BmkgForecastItem } from "../hooks/useWeatherForecast"
 import { translateWindDirection } from "../utils/weatherUtils"
 import { useSelectedBeach, useWaves } from "../hooks/useAppState"
-import { dayTime, waveAt, waveChipClass } from "../components/WaveWarningCard"
+import { dayTime, ktToKmh, waveAt, waveChipClass } from "../components/WaveWarningCard"
 
 export function ForecastPage() {
   // Same beach as the home screen (shared selection).
@@ -83,7 +83,7 @@ export function ForecastPage() {
         {waves && waves.slots && waves.slots.length > 0 && (
           <p className="text-xs text-gray-500 flex items-center gap-1.5">
             <Waves className="w-4 h-4 text-sky-700" aria-hidden />
-            Tinggi gelombang: prakiraan BMKG Maritim untuk {waves.areaName}, sampai {dayTime(waves.slots[waves.slots.length - 1]!.time)}
+            Angin laut dan tinggi gelombang: prakiraan BMKG Maritim untuk {waves.areaName}, sampai {dayTime(waves.slots[waves.slots.length - 1]!.time)}
           </p>
         )}
 
@@ -133,7 +133,10 @@ export function ForecastPage() {
                             </div>
                             <div className="flex items-center gap-1.5 bg-teal-50/50 px-2 py-1 rounded-md">
                               <Wind className="w-4 h-4 text-teal-600" />
-                              <span>{item.ws} km/jam ({translateWindDirection(item.wd)})</span>
+                              {/* Sea wind from BMKG Maritim when its slot covers this hour (display only, 7 Dec 2026). */}
+                              <span>{wave?.windKt != null
+                                ? `Laut ${ktToKmh(wave.windKt)} km/jam${wave.windFrom ? ` (${wave.windFrom})` : ""}${wave.gustKt != null ? ` · hembusan ${wave.gustKt} kt` : ""}`
+                                : `${item.ws} km/jam (${translateWindDirection(item.wd)})`}</span>
                             </div>
                             {wave?.height != null && (
                               <div className={`flex items-center gap-1.5 px-2 py-1 rounded-md ${waveChipClass(wave.category, wave.height)}`}>

@@ -36,6 +36,18 @@ export function waveAt(slots: WaveInfo["slots"], t: number) {
   return t > last.time ? null : cur
 }
 
+/** Knots (BMKG Maritim) to km/h with one decimal, as the village forecast shows its wind. */
+export const ktToKmh = (kt: number) => Math.round(kt * 1.852 * 10) / 10
+
+/**
+ * Sea wind from BMKG Maritim (display only, option A, 7 Dec 2026): "3 knot · hembusan 11 knot · dari Timur".
+ * Null when BMKG gives no sea wind for that slot.
+ */
+export function seaWindSub(w: { windKt?: number | null; gustKt?: number | null; windFrom?: string | null } | null | undefined): string | null {
+  if (w?.windKt == null) return null
+  return [`${w.windKt} knot`, w.gustKt != null ? `hembusan ${w.gustKt} knot` : null, w.windFrom ? `dari ${w.windFrom}` : null].filter(Boolean).join(" · ")
+}
+
 /** Chip colour by BMKG category: Sedang orange, Tinggi and above red (as the Gelombang box). */
 export function waveChipClass(category?: string | null, height?: number | null) {
   const h = height ?? 0

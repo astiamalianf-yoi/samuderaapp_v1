@@ -6,7 +6,7 @@ import { LocateFixed } from "lucide-react"
 import { AppShell } from "../components/layout/AppShell"
 import { BEACH_LOCATIONS } from "../constants/observationData"
 import { reportService, type BeachStatus, type WaveInfo } from "../services/reportService"
-import { dayTime } from "../components/WaveWarningCard"
+import { dayTime, ktToKmh } from "../components/WaveWarningCard"
 import { LEVELS } from "../lib/warning"
 import { getSign, warningSignText } from "../constants/signs"
 import { useSelectedBeach } from "../hooks/useAppState"
@@ -80,8 +80,13 @@ export function popupLines(st: BeachStatus | undefined, label: string): { head: 
   // block 1 without "STATUS LAUT HARI INI" and "Lokasi" (the popup title is the beach)
   const head = blocks[0].slice(2).map(plain).filter((l) => !l.startsWith("Prakiraan BMKG:"))
   const b = st?.bmkg
-  const forecast = b && (b.weather || b.windSpeed != null)
-    ? `Prakiraan BMKG: ${[b.weather, b.windSpeed != null ? `angin ±${Math.round(b.windSpeed)} km/jam${b.windDirection ? ` dari ${b.windDirection}` : ""}` : null, b.temperature != null ? `${b.temperature}°C` : null].filter(Boolean).join(" · ")}`
+  // Wind at sea from BMKG Maritim when available (display only, 7 Dec 2026), else the village forecast.
+  const sw = st?.waves
+  const wind = sw?.windKt != null
+    ? `angin laut ±${ktToKmh(sw.windKt)} km/jam${sw.windFrom ? ` dari ${sw.windFrom}` : ""}${sw.gustKt != null ? ` (hembusan ${sw.gustKt} knot)` : ""}`
+    : b?.windSpeed != null ? `angin ±${Math.round(b.windSpeed)} km/jam${b.windDirection ? ` dari ${b.windDirection}` : ""}` : null
+  const forecast = b && (b.weather || wind)
+    ? `Prakiraan BMKG: ${[b.weather, wind, b.temperature != null ? `${b.temperature}°C` : null].filter(Boolean).join(" · ")}`
     : null
   return { head, forecast }
 }

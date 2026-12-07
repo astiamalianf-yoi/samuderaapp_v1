@@ -4,6 +4,7 @@ import type { BmkgData, WaveInfo } from "../services/reportService"
 import { translateWindDirection } from "../utils/weatherUtils"
 import { assessBmkg, kmhToKnots } from "../lib/warning"
 import type { WeatherAlertProps } from "./WeatherAlertCard"
+import { ktToKmh, seaWindSub } from "./WaveWarningCard"
 import { weatherIcon, weatherTone, windTone, type Tone } from "../lib/weatherTone"
 
 const TONE_BOX: Record<Tone, string> = {
@@ -56,7 +57,11 @@ export function BmkgMarineCard({ data, alerts = [], beachLabel, waves = null }: 
   }
 
   const wTone = official ? "siaga" : weatherTone(data)
-  const aTone = windTone(data.windSpeed)
+  // Wind at sea from BMKG Maritim for the beach's sea area when available (display only, option A,
+  // 7 Dec 2026); otherwise the village forecast. The final status still uses the village forecast.
+  const sea = seaWindSub(waves)
+  const windKmh = sea && waves?.windKt != null ? ktToKmh(waves.windKt) : data.windSpeed
+  const aTone = windTone(windKmh)
   const siaga = wTone === "siaga" || aTone === "siaga" || gTone === "siaga"
   const unusual = wTone !== "normal" || aTone !== "normal" || gTone !== "normal"
   const knots = kmhToKnots(data.windSpeed)
@@ -87,8 +92,8 @@ export function BmkgMarineCard({ data, alerts = [], beachLabel, waves = null }: 
           <Stat Icon={weatherIcon(data.weather)} label="Cuaca" value={data.weather || "-"} tone={wTone}
             note={wTone !== "normal" ? "Cuaca buruk" : undefined} />
         )}
-        <Stat Icon={Wind} label="Angin" value={`${data.windSpeed} km/jam`} tone={aTone}
-          sub={`${knots} knot${direction ? ` · Arah: ${direction}` : ""}`}
+        <Stat Icon={Wind} label={sea ? "Angin di laut" : "Angin"} value={`${windKmh} km/jam`} tone={aTone}
+          sub={sea ?? `${knots} knot${direction ? ` · Arah: ${direction}` : ""}`}
           note={aTone === "siaga" ? "Sangat kencang" : aTone === "waspada" ? "Kencang" : undefined} />
         <Stat Icon={Thermometer} label="Suhu" value={`${data.temperature}°C`} tone="normal" />
         <Stat Icon={Droplets} label="Lembap" value={data.humidity != null ? `${data.humidity}%` : "-"} tone="normal" />

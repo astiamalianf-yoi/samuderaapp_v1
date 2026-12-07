@@ -9,7 +9,7 @@ const perairan = {
 		{ time: "2026-12-06 23:00 UTC", wave_cat: "Rendah", wave_height: 1.0 },
 	],
 	"forecast_day2-4": [
-		{ time: "2026-12-07 06:00 UTC", wave_cat: "Rendah", wave_height: 1.1 },
+		{ time: "2026-12-07 06:00 UTC", wave_cat: "Rendah", wave_height: 1.1, wind_speed: 4, wind_gust: 16, wind_from: "Timur Laut" },
 		{ time: "2026-12-07 09:00 UTC", wave_cat: "Sedang", wave_height: 1.4 },
 	],
 };
@@ -26,7 +26,7 @@ describe("BMKG waves for the Prakiraan card (7 Dec 2026)", () => {
 	});
 	test("Lampuuk (P.A.05): 1.1 m Rendah, not on the high-wave warning", () => {
 		const w = waveInfo("P.A.05", perairan, ww, Date.UTC(2026, 11, 7, 7, 13));
-		expect(w).toMatchObject({ areaName: "Perairan Aceh Besar - Meulaboh", height: 1.1, category: "Rendah", warning: null });
+		expect(w).toMatchObject({ areaName: "Perairan Aceh Besar - Meulaboh", height: 1.1, category: "Rendah", warning: null, windKt: 4, gustKt: 16, windFrom: "Timur Laut" });
 		expect(w.slots.map((x) => x.height)).toEqual([1.1, 1.0, 1.1, 1.4]);
 		expect(w.warningPeriod).toEqual({ validFrom: Date.UTC(2026, 11, 7, 0), validUntil: Date.UTC(2026, 11, 10, 0), synoptic: "Terpantau gelombang Rossby." });
 	});
