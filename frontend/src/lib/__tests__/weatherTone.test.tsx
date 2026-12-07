@@ -5,7 +5,7 @@ import { Cloud, CloudLightning, CloudRain, CloudSun, Sun } from "lucide-react"
 import { weatherIcon, weatherTone, windTone } from "../weatherTone"
 import { kmhToKnots } from "../warning"
 import { BmkgMarineCard } from "../../components/BmkgMarineCard"
-import { WAVE_ADVICE, WaveWarningCard } from "../../components/WaveWarningCard"
+import { WAVE_ADVICE, WaveWarningCard, waveAt, waveChipClass } from "../../components/WaveWarningCard"
 import type { BmkgData, WaveInfo } from "../../services/reportService"
 
 const base: BmkgData = {
@@ -133,5 +133,25 @@ describe("Peringatan gelombang tinggi BMKG card (7 Dec 2026)", () => {
     const { container } = render(<WaveWarningCard waves={{ ...ulee, area: "P.A.05", areaName: "Perairan Aceh Besar - Meulaboh", warning: null }} />)
     expect(container.textContent).toContain("Tidak ada peringatan gelombang tinggi untuk Perairan Aceh Besar - Meulaboh")
     expect(container.textContent).toContain("sampai 10 Des 07.00 WIB")
+  })
+})
+
+describe("Per jam: wave height per forecast slot (7 Dec 2026)", () => {
+  const slots = [
+    { time: Date.UTC(2026, 11, 7, 6), height: 0.8, category: "Rendah" },
+    { time: Date.UTC(2026, 11, 7, 9), height: 1.4, category: "Sedang" },
+  ]
+  it("takes the BMKG slot in force at that hour", () => {
+    expect(waveAt(slots, Date.UTC(2026, 11, 7, 7))?.height).toBe(0.8) // 14.00 WIB
+    expect(waveAt(slots, Date.UTC(2026, 11, 7, 10))?.category).toBe("Sedang")
+  })
+  it("nothing before the first slot or long after the last", () => {
+    expect(waveAt(slots, Date.UTC(2026, 11, 7, 5))).toBeNull()
+    expect(waveAt(slots, Date.UTC(2026, 11, 7, 13))).toBeNull()
+  })
+  it("chip colours: Rendah blue, Sedang orange, Tinggi red", () => {
+    expect(waveChipClass("Rendah", 0.8)).toContain("sky")
+    expect(waveChipClass("Sedang", 1.4)).toContain("orange")
+    expect(waveChipClass("Tinggi", 2.7)).toContain("red")
   })
 })

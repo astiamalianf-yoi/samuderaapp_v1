@@ -1,11 +1,12 @@
 import { useMemo } from "react"
 import { MainLayout } from "../components/layout/MainLayout"
-import { ArrowLeft, CloudSun, Droplets, MapPin, Thermometer, Wind } from "lucide-react"
+import { AlertTriangle, ArrowLeft, CloudSun, Droplets, MapPin, Thermometer, Waves, Wind } from "lucide-react"
 import { BEACH_LOCATIONS, getBeachMeta } from "../constants/observationData"
 import type { BeachLocation } from "../types/api"
 import { useAllWeatherForecasts, type BmkgForecastItem } from "../hooks/useWeatherForecast"
 import { translateWindDirection } from "../utils/weatherUtils"
-import { useSelectedBeach } from "../hooks/useAppState"
+import { useSelectedBeach, useWaves } from "../hooks/useAppState"
+import { dayTime, waveAt, waveChipClass } from "../components/WaveWarningCard"
 
 export function ForecastPage() {
   // Same beach as the home screen (shared selection).
@@ -15,6 +16,8 @@ export function ForecastPage() {
   const selectedBeachMeta = getBeachMeta(selectedBeach)
 
   const { data, loading, error } = useAllWeatherForecasts(selectedBeachMeta?.adm4Code)
+  // Wave height per slot from BMKG's sea-area forecast, and BMKG's high-wave warning (7 Dec 2026).
+  const waves = useWaves(selectedBeach)
 
   const groupedData = useMemo(() => {
     if (!data) return {}
@@ -68,6 +71,22 @@ export function ForecastPage() {
           </select>
         </div>
 
+        {waves?.warning && (
+          <div className="flex items-start gap-2 bg-orange-50 border-2 border-orange-400 text-orange-900 p-3 rounded-lg text-sm">
+            <AlertTriangle className="w-5 h-5 shrink-0" aria-hidden />
+            <p>
+              <b>Peringatan gelombang {waves.warning.category}</b> di {waves.areaName}
+              {waves.warning.validUntil ? ` sampai ${dayTime(waves.warning.validUntil)}` : ""}.
+            </p>
+          </div>
+        )}
+        {waves && waves.slots && waves.slots.length > 0 && (
+          <p className="text-xs text-gray-500 flex items-center gap-1.5">
+            <Waves className="w-4 h-4 text-sky-700" aria-hidden />
+            Tinggi gelombang: prakiraan BMKG Maritim untuk {waves.areaName}
+          </p>
+        )}
+
         {/* Forecast Content */}
         {loading ? (
           <p className="text-sm text-gray-500 text-center py-8">Memuat data prakiraan BMKG...</p>
@@ -87,6 +106,7 @@ export function ForecastPage() {
                 <div className="grid gap-4">
                   {items.map((item) => {
                     const time = item.local_datetime.split(" ")[1].substring(0, 5)
+                    const wave = waves ? waveAt(waves.slots, Date.parse(`${item.local_datetime.replace(" ", "T")}+07:00`)) : null
                     return (
                       <div key={item.local_datetime} className="bg-white p-4 rounded-xl border border-indigo-50 shadow-sm hover:shadow-md transition-shadow flex items-center gap-5">
                         <div className="w-16 flex flex-col items-center justify-center border-r border-indigo-50 pr-4">
@@ -115,6 +135,12 @@ export function ForecastPage() {
                               <Wind className="w-4 h-4 text-teal-600" />
                               <span>{item.ws} km/jam ({translateWindDirection(item.wd)})</span>
                             </div>
+                            {wave?.height != null && (
+                              <div className={`flex items-center gap-1.5 px-2 py-1 rounded-md ${waveChipClass(wave.category, wave.height)}`}>
+                                <Waves className="w-4 h-4" aria-hidden />
+                                <span>{wave.height} m{wave.category ? ` (${wave.category})` : ""}</span>
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>

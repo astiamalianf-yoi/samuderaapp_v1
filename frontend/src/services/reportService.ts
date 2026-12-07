@@ -14,6 +14,8 @@ export interface WaveInfo {
   issued: number | null;
   warning: { category: string; validFrom: number | null; validUntil: number | null; synoptic: string | null } | null;
   warningPeriod: { validFrom: number | null; validUntil: number | null; synoptic: string | null } | null;
+  /** Every forecast slot (hourly on day 1, then every 3 hours). */
+  slots?: { time: number; height: number | null; category: string | null }[];
 }
 
 export interface BmkgData {

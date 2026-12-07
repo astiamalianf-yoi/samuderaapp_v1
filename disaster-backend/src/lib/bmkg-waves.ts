@@ -35,6 +35,8 @@ export type WaveInfo = {
 	slotTime: number | null; // ms, start of that slot
 	issued: number | null; // ms, when BMKG issued the forecast
 	warning: { category: string; validFrom: number | null; validUntil: number | null; synoptic: string | null } | null; // high-wave warning
+	/** Every forecast slot (hourly on day 1, then every 3 hours), for the "Per jam" page. */
+	slots: { time: number; height: number | null; category: string | null }[];
 	/** Period of BMKG's high-wave warning for the region, also when this sea area is not on it. */
 	warningPeriod: { validFrom: number | null; validUntil: number | null; synoptic: string | null } | null;
 };
@@ -59,10 +61,14 @@ function localTime(s?: string | null, zone = "WIB"): number | null {
 	return Number.isFinite(t) ? t : null;
 }
 
+function sortedSlots(p: Perairan) {
+	return Object.keys(p).filter((k) => k.startsWith("forecast")).flatMap((k) => (Array.isArray(p[k]) ? (p[k] as Slot[]) : []))
+		.map((s) => ({ s, t: utcTime(s.time) })).filter((x): x is { s: Slot; t: number } => x.t !== null).sort((a, b) => a.t - b.t);
+}
+
 /** The forecast slot in force now: the latest slot that has started (or the first one, before it starts). */
 export function currentSlot(p: Perairan, now = Date.now()): Slot | null {
-	const slots = Object.keys(p).filter((k) => k.startsWith("forecast")).flatMap((k) => (Array.isArray(p[k]) ? (p[k] as Slot[]) : []))
-		.map((s) => ({ s, t: utcTime(s.time) })).filter((x): x is { s: Slot; t: number } => x.t !== null).sort((a, b) => a.t - b.t);
+	const slots = sortedSlots(p);
 	if (!slots.length) return null;
 	let cur = slots[0]!;
 	for (const x of slots) if (x.t <= now) cur = x;
@@ -102,6 +108,7 @@ export function waveInfo(area: string, p: Perairan | null, ww: WaveWarning | nul
 		slotTime: utcTime(slot?.time),
 		issued: utcTime(p?.issued ?? null),
 		warning: warningFor(ww, area),
+		slots: p ? sortedSlots(p).map(({ s, t }) => ({ time: t, height: typeof s.wave_height === "number" ? s.wave_height : null, category: s.wave_cat ?? null })) : [],
 		warningPeriod: periodFor(ww, area),
 	};
 }

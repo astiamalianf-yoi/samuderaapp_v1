@@ -21,8 +21,28 @@ export const WAVE_ADVICE: Record<string, string> = {
   Ekstrem: "Gelombang ekstrem, berbahaya bagi semua perahu kecil. Jangan melaut. Ikat perahu dan jauhi bibir pantai.",
 }
 
-const tz = { timeZone: "Asia/Jakarta" } as const
-const dayTime = (t: number) => {
+/**
+ * Wave slot in force at a time (BMKG's sea-area forecast: hourly on day 1, then every 3 hours).
+ * Null before the first slot or more than 3 hours after the last one.
+ */
+export function waveAt(slots: WaveInfo["slots"], t: number) {
+  let cur: NonNullable<WaveInfo["slots"]>[number] | null = null
+  for (const s of slots ?? []) if (s.time <= t) cur = s
+  if (!cur) return null
+  const last = slots![slots!.length - 1]!
+  return cur === last && t - last.time > 3 * 3600_000 ? null : cur
+}
+
+/** Chip colour by BMKG category: Sedang orange, Tinggi and above red (as the Gelombang box). */
+export function waveChipClass(category?: string | null, height?: number | null) {
+  const h = height ?? 0
+  if (["Tinggi", "Sangat Tinggi", "Ekstrem", "Sangat Ekstrem"].includes(category ?? "") || h >= 2.5) return "bg-red-100 text-red-700"
+  if (category === "Sedang" || h >= 1.25) return "bg-orange-100 text-orange-700"
+  return "bg-sky-50 text-sky-800"
+}
+
+export const tz = { timeZone: "Asia/Jakarta" } as const
+export const dayTime = (t: number) => {
   const day = new Intl.DateTimeFormat("id-ID", { ...tz, day: "numeric", month: "short" }).format(t)
   const time = new Intl.DateTimeFormat("id-ID", { ...tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(t).replace(":", ".")
   return `${day} ${time} WIB`
