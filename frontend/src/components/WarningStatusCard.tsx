@@ -15,7 +15,11 @@ import { BEACH_LOCATIONS } from "../constants/observationData"
 
 const ACK_KEY = "samudra_acked_alerts"
 
-/** Clock time of the last update in WIB ("13.20 WIB"); with the date when it is not today ("6 Des, 13.20 WIB"). */
+/**
+ * Clock time in WIB for the footer ("Diperbarui 13.20 WIB", bottom left): when SAMUDRA last changed this
+ * card's status (7 Dec 2026), or, for a beach without a recorded change, when the card was loaded.
+ * With the date when it is not today ("6 Des, 13.20 WIB").
+ */
 export const updatedAtText = (ts?: number | null, now = Date.now()) => {
   if (!ts) return ""
   const tz = { timeZone: "Asia/Jakarta" } as const
@@ -173,7 +177,7 @@ export function WarningStatusCard({ beach, bmkg = null, weatherAlerts = [] }: {
           {acked ? "✓ Sudah dibaca" : "Saya mengerti"}
         </button>
       )}
-      <Footer updatedAt={updatedAt} loading={loading} onRefresh={() => refresh()} />
+      <Footer updatedAt={data?.changed_at ?? updatedAt} loading={loading} onRefresh={() => refresh()} />
     </section>
   )
 }

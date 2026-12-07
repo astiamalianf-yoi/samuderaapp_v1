@@ -426,8 +426,8 @@ export async function runNowcastCheck(deps: Deps = {}, now = Date.now()) {
 	const fresh = new Map<string, { warning: NowcastWarning; beaches: string[]; extended: string[] }>();
 
 	for (const [beach, caps] of Object.entries(byBeach)) {
-		const warnings: NowcastWarning[] = caps.map(({ id, event, headline, description, effective, expires }) => ({
-			id, event, headline, description, effective, expires,
+		const warnings: NowcastWarning[] = caps.map(({ id, event, headline, description, effective, expires, sent }) => ({
+			id, event, headline, description, effective, expires, sent: sent ?? null,
 		}));
 		const latestExpiry = Math.max(now + 60_000, ...warnings.map((w) => w.expires ?? now + 3 * 3600_000));
 		if (warnings.length) {
@@ -498,6 +498,7 @@ export async function runNowcastCheck(deps: Deps = {}, now = Date.now()) {
 			await deps.sendWhatsApp?.(group, texts.join("\n\n")).catch(() => undefined);
 		}
 	}
+	if (fresh.size) void import("./warning-history").then((m) => m.noteWarningChange()).catch(() => undefined);
 	return { warnings: fresh.size, events };
 }
 

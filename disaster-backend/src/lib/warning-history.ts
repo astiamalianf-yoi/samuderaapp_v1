@@ -78,6 +78,34 @@ export async function recordWarningLevels(
 	return n;
 }
 
+/**
+ * When the community card of a beach last changed (latest history row), ms since epoch. Shown on the
+ * card as "Diperbarui 13.20 WIB" (7 Dec 2026): the time SAMUDRA changed the status, not when the app
+ * last loaded it. Null for a beach without history (not a field beach).
+ */
+export function lastChangeAt(beach: string): number | null {
+	try {
+		const row = getDb().select({ createdAt: warningLevelHistory.createdAt }).from(warningLevelHistory)
+			.where(eq(warningLevelHistory.beach, beach)).orderBy(desc(warningLevelHistory.id)).limit(1).get();
+		if (!row) return null;
+		const t = Date.parse(`${row.createdAt.replace(" ", "T")}Z`); // SQLite datetime('now') is UTC
+		return Number.isFinite(t) ? t : null;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Records a change at once (a new fishermen's warning, a BMKG warning read), so the card's
+ * "Diperbarui" time matches the WhatsApp message instead of waiting for the next minute.
+ */
+export function noteWarningChange(beaches?: string[]): void {
+	if (process.env.NODE_ENV === "test") return;
+	const list = (beaches ?? SNAPSHOT_BEACHES).filter((b) => SNAPSHOT_BEACHES.includes(b));
+	if (!list.length) return;
+	recordWarningLevels(list).catch((e) => console.error("[warning-history]", e instanceof Error ? e.message : e));
+}
+
 let timer: ReturnType<typeof setInterval> | null = null;
 export function startWarningHistoryLogger(intervalMs = 60_000) {
 	if (timer) return;

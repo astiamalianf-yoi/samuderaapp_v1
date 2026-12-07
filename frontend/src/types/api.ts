@@ -199,4 +199,6 @@ export interface ActiveReportResponse {
   threshold: number;
   counts: Record<string, { count: number; triggered: boolean }>;
   active_warning?: ActiveWarning;
+  /** When SAMUDRA last changed this beach's card (ms), for "Diperbarui 13.20 WIB". */
+  changed_at?: number | null;
 }

@@ -241,4 +241,5 @@ export async function setActiveWarning(
 		...(reporters?.length ? { reporters } : {}),
 	};
 	await redis.set(key, JSON.stringify(warning), { EX: ttlSeconds });
+	void import("./warning-history").then((m) => m.noteWarningChange([beachLocation])).catch(() => undefined);
 }
