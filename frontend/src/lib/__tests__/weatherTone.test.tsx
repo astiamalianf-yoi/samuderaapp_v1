@@ -103,11 +103,13 @@ describe("Gelombang box in the BMKG forecast card (BMKG maritime API, 7 Dec 2026
     expect(screen.getByText("Cuaca normal")).toBeTruthy()
     expect(container.querySelectorAll('[data-tone="waspada"], [data-tone="siaga"]').length).toBe(0)
   })
-  it("Ulee Lheue: the box shows the height only; BMKG's warning is in its own card", () => {
+  it("Ulee Lheue: BMKG's wave warning takes over the Gelombang box, as the weather warning does for Cuaca", () => {
     const { container } = show(uleeLheue)
-    expect(screen.getByText("0.9 m · Rendah")).toBeTruthy()
-    expect(container.textContent).not.toContain("Peringatan gelombang")
-    expect(container.querySelectorAll('[data-tone="waspada"], [data-tone="siaga"]').length).toBe(0)
+    const box = container.querySelector('[data-tone="waspada"]')!
+    expect(box.textContent).toContain("Sedang · 1,25–2,5 m")
+    expect(box.textContent).toContain("Peringatan berlaku s.d. 10 Des 07.00 WIB")
+    expect(container.textContent).not.toContain("0.9 m · Rendah")
+    expect(screen.getByText("Peringatan BMKG aktif")).toBeTruthy()
   })
   it("Tinggi (2.5 m or more) is red", () => {
     const { container } = show({ ...lampuuk, height: 2.8, category: "Tinggi" })

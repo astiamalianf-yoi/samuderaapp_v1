@@ -4,7 +4,7 @@ import type { BmkgData, WaveInfo } from "../services/reportService"
 import { translateWindDirection } from "../utils/weatherUtils"
 import { assessBmkg, kmhToKnots } from "../lib/warning"
 import type { WeatherAlertProps } from "./WeatherAlertCard"
-import { dayTime, ktToKmh, seaWindSub, waveAt } from "./WaveWarningCard"
+import { WAVE_RANGE, dayTime, ktToKmh, seaWindSub, waveAt } from "./WaveWarningCard"
 import { weatherIcon, weatherTone, windTone, type Tone } from "../lib/weatherTone"
 
 const TONE_BOX: Record<Tone, string> = {
@@ -48,7 +48,11 @@ export function BmkgMarineCard({ data, alerts = [], beachLabel, waves = null }: 
   const seaNow: WaveInfo | null = waves && seaSlot
     ? { ...waves, height: seaSlot.height, category: seaSlot.category, windKt: seaSlot.windKt ?? null, gustKt: seaSlot.gustKt ?? null, windFrom: seaSlot.windFrom ?? null }
     : waves
-  const gTone = waveTone(seaNow)
+  // While BMKG's high-wave warning covers the sea area, the Gelombang box shows the warning, as the Cuaca
+  // box does for the weather warning (7 Dec 2026): the routine sea forecast is older and can contradict it
+  // (0.8 m Rendah under a Sedang warning). Display only; the final status does not change.
+  const waveWarn = waves?.warning ?? null
+  const gTone: Tone = waveWarn ? (rank(waveWarn.category) >= rank("Tinggi") ? "siaga" : "waspada") : waveTone(seaNow)
   if (!data) {
     return (
       <section className="rounded-2xl border-2 p-4 bg-white border-gray-200">
@@ -79,8 +83,8 @@ export function BmkgMarineCard({ data, alerts = [], beachLabel, waves = null }: 
         <p className="font-bold text-lg">{title}</p>
         <PerJamLink />
       </div>
-      {official ? (
-        <OfficialBadge />
+      {official || waveWarn ? (
+        <OfficialBadge tone={official ? "siaga" : gTone} />
       ) : (
         <span className={`inline-block text-sm font-bold rounded-full px-3 py-1 ${
           siaga ? "bg-red-600 text-white" : unusual ? "bg-orange-500 text-black" : "bg-emerald-600 text-white"}`}>
@@ -135,6 +139,13 @@ export function waveTone(w: WaveInfo | null): Tone {
 
 /** Gelombang box, next to Angin di laut: height and category and the sea area. */
 function WaveStat({ waves, tone }: { waves: WaveInfo; tone: Tone }) {
+  const w = waves.warning
+  if (w) {
+    return (
+      <Stat Icon={Waves} label="Gelombang" value={`${w.category} · ${WAVE_RANGE[w.category] ?? ""}`} sub={waves.areaName}
+        note={`Peringatan berlaku s.d. ${w.validUntil ? dayTime(w.validUntil) : "-"}`} tone={tone} />
+    )
+  }
   const value = waves.height != null ? `${waves.height} m${waves.category ? ` · ${waves.category}` : ""}` : waves.category ?? "-"
   const note = tone === "siaga" ? "Berbahaya untuk perahu nelayan" : tone === "waspada" ? "Berisiko untuk perahu nelayan" : undefined
   return (
@@ -142,9 +153,10 @@ function WaveStat({ waves, tone }: { waves: WaveInfo; tone: Tone }) {
   )
 }
 
-function OfficialBadge() {
+/** Red for an official weather warning (or a wave warning Tinggi and above), orange for a wave warning Sedang. */
+function OfficialBadge({ tone = "siaga" }: { tone?: Tone }) {
   return (
-    <span className="inline-block text-sm font-bold rounded-full px-3 py-1 bg-red-600 text-white">
+    <span className={`inline-block text-sm font-bold rounded-full px-3 py-1 ${tone === "siaga" ? "bg-red-600 text-white" : "bg-orange-500 text-black"}`}>
       Peringatan BMKG aktif
     </span>
   )
