@@ -15,7 +15,15 @@ route.get("/map/status", async (c) => {
 	const all = await allBeachStatus();
 	const data = await Promise.all(all.map(async (st) => {
 		const w = await getBeachWaves(st.beach).catch(() => null);
-		return { ...st, waves: w ? { ...w, slots: undefined } : null };
+		if (!w) return { ...st, waves: null };
+		// Sea wind and waves for the same slot as the village forecast in the popup (as the Beranda card).
+		const village = await getBmkgData(st.beach).catch(() => null);
+		const at = village?.slotTime ?? null;
+		let slot: (typeof w.slots)[number] | undefined;
+		if (at != null) for (const x of w.slots) if (x.time <= at) slot = x;
+		const lastTime = w.slots.at(-1)?.time ?? -Infinity;
+		const pick = slot && at != null && at <= lastTime ? slot : null;
+		return { ...st, waves: { ...w, slots: undefined, ...(pick ? { height: pick.height, category: pick.category, windKt: pick.windKt, gustKt: pick.gustKt, windFrom: pick.windFrom, slotTime: pick.time } : {}) } };
 	}));
 	return c.json({ ok: true, data });
 });
