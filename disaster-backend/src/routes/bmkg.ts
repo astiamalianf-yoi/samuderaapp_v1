@@ -46,7 +46,7 @@ route.get("/bmkg/:beach/forecast", async (c) => {
 	return c.json({ data: [{ cuaca }] });
 });
 
-/** Wave height and BMKG's high-wave warning for the beach's sea area ("Prakiraan cuaca BMKG" card, 7 Dec 2026). */
+/** Wave height and BMKG's high-wave warning for the beach's sea area ("Prakiraan BMKG" card, 7 Dec 2026). */
 route.get("/bmkg/:beach/waves", async (c) => {
 	const beach = c.req.param("beach").toLowerCase();
 	if (!ALLOWED_BEACH_LOCATIONS.includes(beach as (typeof ALLOWED_BEACH_LOCATIONS)[number])) {

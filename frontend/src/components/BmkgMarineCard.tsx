@@ -34,7 +34,7 @@ function PerJamLink() {
 export function BmkgMarineCard({ data, alerts = [], beachLabel, waves = null }: {
   data: BmkgData | null; alerts?: WeatherAlertProps[]; beachLabel?: string; waves?: WaveInfo | null
 }) {
-  const title = `Prakiraan cuaca BMKG${beachLabel ? ` · ${beachLabel}` : ""}`
+  const title = `Prakiraan BMKG${beachLabel ? ` · ${beachLabel}` : ""}`
   // An official BMKG warning (peringatan dini) covering this beach and not yet expired is SIAGA in
   // the situation table, whatever the ordinary forecast for this time slot says. Same check as the
   // status card (assessBmkg), so the two cards always agree.
