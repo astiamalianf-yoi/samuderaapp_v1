@@ -170,6 +170,8 @@ export const reportService = {
 
 export type BeachStatus = {
   beach: BeachLocation;
+  /** Wave height now and BMKG's high-wave warning (map popup, 7 Dec 2026). */
+  waves?: WaveInfo | null;
   level: "NORMAL" | "WASPADA" | "SIAGA" | "EKSTREM";
   lik: { level: "NORMAL" | "WASPADA" | "SIAGA" | "EKSTREM"; codes: string[]; triggeredAt: number; endsAt?: number | null; reporters?: number; strategy?: string | null } | null;
   bmkg: {

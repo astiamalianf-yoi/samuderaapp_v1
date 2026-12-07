@@ -9,7 +9,16 @@ import { getBeachWaves } from "../lib/bmkg-waves";
 const route = new Hono();
 
 /** Peta: every beach's status, fishermen's warning and BMKG together, same rule as the Beranda card. */
-route.get("/map/status", async (c) => c.json({ ok: true, data: await allBeachStatus() }));
+route.get("/map/status", async (c) => {
+	// With each beach's wave height and BMKG high-wave warning for the popup (7 Dec 2026, display only;
+	// the slots are left out to keep the map light).
+	const all = await allBeachStatus();
+	const data = await Promise.all(all.map(async (st) => {
+		const w = await getBeachWaves(st.beach).catch(() => null);
+		return { ...st, waves: w ? { ...w, slots: undefined } : null };
+	}));
+	return c.json({ ok: true, data });
+});
 
 /** Active BMKG short-term warnings (peringatan dini) covering a beach. */
 route.get("/bmkg/nowcast/:beach", async (c) => {

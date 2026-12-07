@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 vi.mock("react-leaflet", () => ({ MapContainer: () => null, Marker: () => null, Popup: () => null, TileLayer: () => null }))
-import { popupLines } from "../MapPage"
+import { popupLines, waveLines } from "../MapPage"
 import type { BeachStatus } from "../../services/reportService"
 
 const base = (o: Partial<BeachStatus> = {}): BeachStatus => ({
@@ -29,4 +29,14 @@ describe("Peta popup follows the Beranda card", () => {
     expect(r.head[1]).toBe("Sumber: peringatan dini BMKG (resmi) + 2 nelayan Lhoknga (tanda alam terpercaya)")
     expect(r.head[2]).toBe("Mulai 08.00 · berlaku sampai 15.00 WIB")
   })
+})
+
+describe("map popup: waves (7 Dec 2026)", () => {
+  it("Ulee Lheue: height with sea area, and BMKG's high-wave warning", () => {
+    const r = waveLines({ area: "P.A.04", areaName: "Perairan Sabang Banda Aceh", height: 0.8, category: "Rendah", slotTime: null, issued: null,
+      warning: { category: "Sedang", validFrom: Date.UTC(2026, 11, 7, 0), validUntil: Date.UTC(2026, 11, 10, 0), synoptic: null }, warningPeriod: null })
+    expect(r.now).toBe("Gelombang ±0.8 m (Rendah) · Perairan Sabang Banda Aceh")
+    expect(r.warning).toBe("Peringatan gelombang Sedang s.d. 10 Des 07.00 WIB")
+  })
+  it("no wave data: no lines", () => expect(waveLines(null)).toEqual({ now: null, warning: null }))
 })

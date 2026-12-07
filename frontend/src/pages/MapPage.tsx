@@ -5,7 +5,8 @@ import "leaflet/dist/leaflet.css"
 import { LocateFixed } from "lucide-react"
 import { AppShell } from "../components/layout/AppShell"
 import { BEACH_LOCATIONS } from "../constants/observationData"
-import { reportService, type BeachStatus } from "../services/reportService"
+import { reportService, type BeachStatus, type WaveInfo } from "../services/reportService"
+import { dayTime } from "../components/WaveWarningCard"
 import { LEVELS } from "../lib/warning"
 import { getSign, warningSignText } from "../constants/signs"
 import { useSelectedBeach } from "../hooks/useAppState"
@@ -85,6 +86,21 @@ export function popupLines(st: BeachStatus | undefined, label: string): { head: 
   return { head, forecast }
 }
 
+/**
+ * Wave lines for the popup (7 Dec 2026): height now with its sea area, and BMKG's high-wave warning
+ * for that sea area when there is one. Display only.
+ */
+export function waveLines(w: WaveInfo | null | undefined): { now: string | null; warning: string | null } {
+  if (!w) return { now: null, warning: null }
+  const now = w.height != null
+    ? `Gelombang ±${w.height} m${w.category ? ` (${w.category})` : ""} · ${w.areaName}`
+    : null
+  const warning = w.warning
+    ? `Peringatan gelombang ${w.warning.category}${w.warning.validUntil ? ` s.d. ${dayTime(w.warning.validUntil)}` : ""}`
+    : null
+  return { now, warning }
+}
+
 export function MapPage() {
   const [beach, setBeach] = useSelectedBeach()
   const navigate = useNavigate()
@@ -148,6 +164,7 @@ export function MapPage() {
             const st = status.find((x) => x.beach === b.value)
             const lvl: RiskLevel = st?.level ?? "NORMAL"
             const { head, forecast } = popupLines(st, b.label)
+            const wave = waveLines(st?.waves)
             return (
               <Marker key={b.value} position={BEACH_COORDS[b.value]} icon={icon(lvl)}>
                 <Popup>
@@ -159,6 +176,8 @@ export function MapPage() {
                       <p className="text-sm">Tanda alam: {st.lik.codes.map((c) => getSign(c)?.short ?? c).join(", ")}</p>
                     )}
                     {forecast && <p className="text-sm text-gray-700">{forecast}</p>}
+                    {wave.now && <p className="text-sm text-gray-700">{wave.now}</p>}
+                    {wave.warning && <p className="text-sm font-bold text-orange-700">⚠ {wave.warning}</p>}
                     <button type="button" onClick={() => { setBeach(b.value); navigate("/") }}
                       className="mt-1 text-sm font-bold text-sky-800 underline">Lihat di Beranda</button>
                   </div>
