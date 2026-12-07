@@ -83,7 +83,7 @@ export function ForecastPage() {
         {waves && waves.slots && waves.slots.length > 0 && (
           <p className="text-xs text-gray-500 flex items-center gap-1.5">
             <Waves className="w-4 h-4 text-sky-700" aria-hidden />
-            Tinggi gelombang: prakiraan BMKG Maritim untuk {waves.areaName}
+            Tinggi gelombang: prakiraan BMKG Maritim untuk {waves.areaName}, sampai {dayTime(waves.slots[waves.slots.length - 1]!.time)}
           </p>
         )}
 
