@@ -15,12 +15,13 @@ import { BEACH_LOCATIONS } from "../constants/observationData"
 
 const ACK_KEY = "samudra_acked_alerts"
 
-const timeAgo = (ts?: number | null) => {
+/** Clock time of the last update in WIB ("13.20 WIB"); with the date when it is not today ("6 Des, 13.20 WIB"). */
+export const updatedAtText = (ts?: number | null, now = Date.now()) => {
   if (!ts) return ""
-  const min = Math.round((Date.now() - ts) / 60000)
-  if (min < 1) return "baru saja"
-  if (min < 60) return `${min} menit lalu`
-  return `${Math.round(min / 60)} jam lalu`
+  const tz = { timeZone: "Asia/Jakarta" } as const
+  const time = new Intl.DateTimeFormat("id-ID", { ...tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(ts).replace(":", ".")
+  const day = (t: number) => new Intl.DateTimeFormat("id-ID", { ...tz, day: "numeric", month: "short" }).format(t)
+  return day(ts) === day(now) ? `${time} WIB` : `${day(ts)}, ${time} WIB`
 }
 
 /** The single most important thing on the home screen: is it safe to go to sea? */
@@ -196,7 +197,7 @@ function Rich({ text }: { text: string }) {
 function Footer({ updatedAt, loading, onRefresh }: { updatedAt: number | null; loading: boolean; onRefresh: () => void }) {
   return (
     <div className="mt-4 flex items-center justify-between text-sm opacity-80">
-      <span>{updatedAt ? `Diperbarui ${timeAgo(updatedAt)}` : ""}</span>
+      <span>{updatedAt ? `Diperbarui ${updatedAtText(updatedAt)}` : ""}</span>
       <button onClick={onRefresh} disabled={loading} className="flex items-center gap-1 min-h-10 px-2 font-semibold">
         <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} /> Perbarui
       </button>
