@@ -32,6 +32,8 @@ export interface BmkgData {
   temperature: number;
   isSafe: boolean;
   fetchedAt: number;
+  /** Start of the forecast slot these values are for (ms). */
+  slotTime?: number | null;
   /** Forecast window with bad weather (ms), when the current slot is unsafe. */
   periodStart?: number | null;
   periodEnd?: number | null;

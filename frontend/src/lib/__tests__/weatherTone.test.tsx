@@ -196,3 +196,18 @@ describe("Sea wind from BMKG Maritim, display only (7 Dec 2026, option A)", () =
     expect(container.querySelector('[data-tone="waspada"]')!.textContent).toContain("Angin di laut")
   })
 })
+
+describe("Prakiraan card tallies with Per jam (7 Dec 2026)", () => {
+  it("sea wind and waves for the same slot as the village forecast, with its time", () => {
+    const t16 = Date.UTC(2026, 11, 7, 9) // 16.00 WIB, BMKG's first village slot = first Per jam row
+    const waves: WaveInfo = { area: "P.A.05", areaName: "Perairan Aceh Besar - Meulaboh", height: 0.9, category: "Rendah", slotTime: null, issued: null,
+      windKt: 3, gustKt: 14, windFrom: "Timur Laut", warning: null, warningPeriod: null, // slot in force now (13.00)
+      slots: [
+        { time: Date.UTC(2026, 11, 7, 6), height: 0.9, category: "Rendah", windKt: 3, gustKt: 14, windFrom: "Timur Laut" },
+        { time: t16, height: 0.9, category: "Rendah", windKt: 3, gustKt: 11, windFrom: "Timur Laut" },
+      ] }
+    render(<MemoryRouter><BmkgMarineCard data={{ ...base, slotTime: t16 }} waves={waves} /></MemoryRouter>)
+    expect(screen.getByText("Prakiraan untuk 7 Des 16.00 WIB")).toBeTruthy()
+    expect(screen.getByText("3 knot · hembusan 11 knot · dari Timur Laut")).toBeTruthy() // same as the 16.00 row
+  })
+})

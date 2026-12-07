@@ -4,7 +4,7 @@ import type { BmkgData, WaveInfo } from "../services/reportService"
 import { translateWindDirection } from "../utils/weatherUtils"
 import { assessBmkg, kmhToKnots } from "../lib/warning"
 import type { WeatherAlertProps } from "./WeatherAlertCard"
-import { ktToKmh, seaWindSub } from "./WaveWarningCard"
+import { dayTime, ktToKmh, seaWindSub, waveAt } from "./WaveWarningCard"
 import { weatherIcon, weatherTone, windTone, type Tone } from "../lib/weatherTone"
 
 const TONE_BOX: Record<Tone, string> = {
@@ -42,7 +42,13 @@ export function BmkgMarineCard({ data, alerts = [], beachLabel, waves = null }: 
   const official = assessBmkg(data, alerts).warnings[0]
   // Wave height comes from BMKG's maritime API (sea-area forecast + high-wave warning), 7 Dec 2026.
   // It colours this card only; the final status card is not changed by it (agreed 7 Dec).
-  const gTone = waveTone(waves)
+  // Sea wind and waves for the same time slot as the village forecast (7 Dec 2026: the card mixed the
+  // village 16.00 slot with the sea slot in force now, so it did not tally with "Per jam").
+  const seaSlot = data?.slotTime != null ? waveAt(waves?.slots, data.slotTime) : null
+  const seaNow: WaveInfo | null = waves && seaSlot
+    ? { ...waves, height: seaSlot.height, category: seaSlot.category, windKt: seaSlot.windKt ?? null, gustKt: seaSlot.gustKt ?? null, windFrom: seaSlot.windFrom ?? null }
+    : waves
+  const gTone = waveTone(seaNow)
   if (!data) {
     return (
       <section className="rounded-2xl border-2 p-4 bg-white border-gray-200">
@@ -59,8 +65,8 @@ export function BmkgMarineCard({ data, alerts = [], beachLabel, waves = null }: 
   const wTone = official ? "siaga" : weatherTone(data)
   // Wind at sea from BMKG Maritim for the beach's sea area when available (display only, option A,
   // 7 Dec 2026); otherwise the village forecast. The final status still uses the village forecast.
-  const sea = seaWindSub(waves)
-  const windKmh = sea && waves?.windKt != null ? ktToKmh(waves.windKt) : data.windSpeed
+  const sea = seaWindSub(seaNow)
+  const windKmh = sea && seaNow?.windKt != null ? ktToKmh(seaNow.windKt) : data.windSpeed
   const aTone = windTone(windKmh)
   const siaga = wTone === "siaga" || aTone === "siaga" || gTone === "siaga"
   const unusual = wTone !== "normal" || aTone !== "normal" || gTone !== "normal"
@@ -82,6 +88,9 @@ export function BmkgMarineCard({ data, alerts = [], beachLabel, waves = null }: 
         </span>
       )}
 
+      {data.slotTime != null && (
+        <p className="mt-2 text-sm text-gray-600">Prakiraan untuk {dayTime(data.slotTime)}</p>
+      )}
       <div className="mt-3 grid grid-cols-2 gap-2">
         {official ? (
           // While an official warning covers the beach, show only the warning: the routine forecast was made
@@ -97,7 +106,7 @@ export function BmkgMarineCard({ data, alerts = [], beachLabel, waves = null }: 
           note={aTone === "siaga" ? "Sangat kencang" : aTone === "waspada" ? "Kencang" : undefined} />
         <Stat Icon={Thermometer} label="Suhu" value={`${data.temperature}°C`} tone="normal" />
         <Stat Icon={Droplets} label="Lembap" value={data.humidity != null ? `${data.humidity}%` : "-"} tone="normal" />
-        {waves && <WaveStat waves={waves} tone={gTone} />}
+        {seaNow && <WaveStat waves={seaNow} tone={gTone} />}
       </div>
     </section>
   )

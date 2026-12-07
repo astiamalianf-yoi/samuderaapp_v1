@@ -14,6 +14,8 @@ export type BmkgData = {
 	description: string;
 	isSafe: boolean;
 	fetchedAt: number;
+	/** Start of the forecast slot these values are for (ms), so the card can say "Prakiraan 16.00 WIB". */
+	slotTime?: number | null;
 	/** When the current slot is unsafe: the window of consecutive unsafe forecast slots (ms). */
 	periodStart?: number | null;
 	periodEnd?: number | null;
@@ -110,20 +112,38 @@ function isBeachValid(beach: string): beach is keyof typeof BEACH_ADM4_CODES {
 	return beach in BEACH_ADM4_CODES;
 }
 
+/**
+ * One copy of BMKG's village forecast per beach (7 Dec 2026): the Beranda card and the "Per jam" page
+ * both read it, so they always come from the same BMKG update (before, each kept its own copy and
+ * they could differ, e.g. humidity 87% on the card and 85% on the page).
+ */
+async function fetchBmkgRaw(beach: keyof typeof BEACH_ADM4_CODES): Promise<BmkgResponse | null> {
+	const cacheKey = `bmkg:raw:${beach}`;
+	const cached = await redis.get(cacheKey).catch(() => null);
+	if (cached) {
+		try {
+			return JSON.parse(cached) as BmkgResponse;
+		} catch {
+			await redis.del(cacheKey).catch(() => undefined);
+		}
+	}
+	const data = await fetchJson<BmkgResponse>(`https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=${BEACH_ADM4_CODES[beach]}`);
+	if (!data?.data?.length) return null;
+	await redis.set(cacheKey, JSON.stringify(data), { EX: BMKG_CACHE_TTL_SECONDS }).catch(() => undefined);
+	return data;
+}
+
 async function fetchFreshBmkgData(beach: string): Promise<BmkgData | null> {
 	if (!isBeachValid(beach)) return null;
 
-	const adm4 = BEACH_ADM4_CODES[beach];
-	const url = `https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=${adm4}`;
-
-	const data = await fetchJson<BmkgResponse>(url);
+	const data = await fetchBmkgRaw(beach);
 	if (!data?.data?.length) return null;
 
 	const latestPeriod = data.data[0];
+	if (!latestPeriod) return null;
 	const cuacaSlots = latestPeriod.cuaca.flat();
-	if (!cuacaSlots.length) return null;
-
 	const current = cuacaSlots[0];
+	if (!current) return null;
 	const period = unsafeWindow(cuacaSlots);
 
 	return {
@@ -138,6 +158,7 @@ async function fetchFreshBmkgData(beach: string): Promise<BmkgData | null> {
 		description: `${data.lokasi.kecamatan}, ${data.lokasi.kotkab}, ${data.lokasi.provinsi}`,
 		isSafe: !BMKG_WEATHER_UNSAFE_CODES.has(current.weather) && (current.ws ?? 0) < WIND_UNSAFE_THRESHOLD,
 		fetchedAt: Date.now(),
+		slotTime: slotTime(current),
 		periodStart: period?.start ?? null,
 		periodEnd: period?.end ?? null,
 	};
@@ -150,23 +171,8 @@ export async function getBmkgData(beach: string): Promise<BmkgData | null> {
 	const sim = await getSimWeather(beach);
 	if (sim) return sim.unavailable ? null : (simulatedBmkgData(beach, sim) as BmkgData);
 
-	const cacheKey = `bmkg:data:${beach}`;
-	const cached = await redis.get(cacheKey);
-	if (cached) {
-		try {
-			return JSON.parse(cached) as BmkgData;
-		} catch {
-			await redis.del(cacheKey);
-		}
-	}
-
-	const fresh = await fetchFreshBmkgData(beach);
-	if (fresh) {
-		await redis.set(cacheKey, JSON.stringify(fresh), { EX: BMKG_CACHE_TTL_SECONDS });
-		return fresh;
-	}
-
-	return null;
+	// Worked out from the shared copy of BMKG's forecast each time (cheap), so it never differs from "Per jam".
+	return fetchFreshBmkgData(beach);
 }
 
 export async function getAllBmkgData(): Promise<BmkgData[]> {
@@ -185,22 +191,9 @@ export { ALLOWED_BEACHES, isBeachValid };
  */
 export async function getBmkgForecastSlots(beach: string): Promise<unknown[][] | null> {
 	if (!isBeachValid(beach)) return null;
-	const cacheKey = `bmkg:forecast:${beach}`;
-	const cached = await redis.get(cacheKey).catch(() => null);
-	if (cached) {
-		try {
-			return JSON.parse(cached) as unknown[][];
-		} catch {
-			await redis.del(cacheKey).catch(() => undefined);
-		}
-	}
-	const json = await fetchJson<{ data?: { cuaca?: unknown[][] }[] }>(
-		`https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=${BEACH_ADM4_CODES[beach]}`,
-	);
-	const cuaca = json?.data?.[0]?.cuaca;
-	if (!Array.isArray(cuaca)) return null;
-	await redis.set(cacheKey, JSON.stringify(cuaca), { EX: BMKG_CACHE_TTL_SECONDS }).catch(() => undefined);
-	return cuaca;
+	const json = await fetchBmkgRaw(beach);
+	const cuaca = (json?.data?.[0] as { cuaca?: unknown[][] } | undefined)?.cuaca;
+	return Array.isArray(cuaca) ? cuaca : null;
 }
 
 /**
