@@ -116,7 +116,7 @@ export function WarningStatusCard({ beach, bmkg = null, weatherAlerts = [] }: {
     final: level,
     lik,
     bmkg: {
-      official: official ? { event: official.condition, expires: official.expiresAt ?? null, effective: official.effectiveAt ?? null } : null,
+      official: official ? { event: official.condition, expires: official.expiresAt ?? null, effective: official.effectiveAt ?? null, sent: official.sentAt ?? null } : null,
       forecastLevel,
       windKmh: bmkg?.windSpeed ?? null,
       weather: bmkg?.weather ?? null,

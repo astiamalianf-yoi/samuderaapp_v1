@@ -38,7 +38,7 @@ export interface WarningMessageInput {
 	} | null;
 	bmkg: {
 		/** Official BMKG warning (nowcast/CAP) that covers the beach. */
-		official?: { event: string; expires?: number | null; effective?: number | null } | null;
+		official?: { event: string; expires?: number | null; effective?: number | null; sent?: number | null } | null;
 		/** BMKG level from the forecast alone (wind / weather), without the official warning. */
 		forecastLevel: MsgLevel;
 		windKmh?: number | null;
@@ -128,7 +128,13 @@ export function buildWarningMessage(p: WarningMessageInput): string[][] {
 	const fcWin = p.bmkg.period?.start && p.bmkg.period?.end ? ` pada ${timeWib(p.bmkg.period.start)}–${timeWib(p.bmkg.period.end)} WIB` : "";
 	let time: string;
 	if (lik) time = `Mulai ${timeWib(lik.startedAt)}${end ? ` · berlaku sampai ${timeWib(end)} WIB` : ""}`;
-	else if (official) time = `${official.effective ? `Mulai ${timeWib(official.effective)} · b` : "B"}erlaku sampai ${timeWib(official.expires)} WIB`;
+	else if (official) {
+		// BMKG's own issue time (CAP <sent>), not the start time: BMKG often lists a warning 25–45 minutes
+		// after issuing it (7 Dec 2026: issued 12.35, start 12.45, listed 13.20), so "Mulai 12.45" read as
+		// if it had just started. Without a sent time (older stored warnings), the start time is shown.
+		const from = official.sent ? `Dikeluarkan BMKG ${timeWib(official.sent)}` : official.effective ? `Mulai ${timeWib(official.effective)}` : "";
+		time = `${from ? `${from} · b` : "B"}erlaku sampai ${timeWib(official.expires)} WIB`;
+	}
 	else {
 		const pr = p.bmkg.period;
 		const when = pr?.start && pr?.end ? `Prakiraan ${timeWib(pr.start)}–${timeWib(pr.end)} WIB` : "Prakiraan BMKG saat ini";

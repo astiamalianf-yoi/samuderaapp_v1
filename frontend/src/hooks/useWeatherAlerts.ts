@@ -45,6 +45,8 @@ export function mapCapToAlert(
   const areaDescs = Array.from(info?.getElementsByTagNameNS("*", "areaDesc") ?? []).map((n) => n.textContent ?? "")
   const expiresAt = expires ? Date.parse(expires) : NaN
   const effectiveAt = effective ? Date.parse(effective) : NaN
+  const sentText = capXml.getElementsByTagNameNS("*", "sent")[0]?.textContent ?? ""
+  const sentAt = Date.parse(sentText || item.pubDate)
   const appliesToBeach = selectedBeach
     ? capAppliesToBeach(selectedBeach, { polygons, areaDescs, description, headline })
     : true
@@ -60,6 +62,7 @@ export function mapCapToAlert(
     appliesToBeach,
     expiresAt: Number.isFinite(expiresAt) ? expiresAt : undefined,
     effectiveAt: Number.isFinite(effectiveAt) ? effectiveAt : undefined,
+    sentAt: Number.isFinite(sentAt) ? sentAt : undefined,
   }
 }
 
@@ -98,6 +101,7 @@ export function mapRssToAlert(
     : true
   const expiresAt = expires ? Date.parse(expires) : NaN
   const effectiveAt = effective ? Date.parse(effective) : NaN
+  const sentAt = pub
   return {
     alertKey: item.link,
     location: extractLocation(item.title, item.title),
@@ -110,6 +114,7 @@ export function mapRssToAlert(
     appliesToBeach,
     expiresAt: Number.isFinite(expiresAt) ? expiresAt : undefined,
     effectiveAt: Number.isFinite(effectiveAt) ? effectiveAt : undefined,
+    sentAt: Number.isFinite(sentAt) ? sentAt : undefined,
   }
 }
 

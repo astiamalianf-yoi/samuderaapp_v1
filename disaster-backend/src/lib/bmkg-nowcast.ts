@@ -31,6 +31,8 @@ export type NowcastWarning = {
 	description: string;
 	effective: number | null;
 	expires: number | null;
+	/** When BMKG issued the warning (CAP <sent>, or the list's pubDate); shown as "Dikeluarkan BMKG". */
+	sent?: number | null;
 };
 
 /** Beach location and the district names BMKG would use for it. */
@@ -125,7 +127,7 @@ export function capFromRss(item: RssItem): CapInfo | null {
 	const event = item.title.replace(/\s+di\s+[^,]+$/i, "").replace(/\bdisertai\b/gi, "dan").trim() || "Peringatan cuaca";
 	return {
 		id: item.guid || item.link.replace(/^.*\//, "").replace(/_alert\.xml$/i, ""),
-		event, headline: item.title, description: text, effective, expires, polygons: [], areaDescs: [],
+		event, headline: item.title, description: text, effective, expires, sent: Number.isFinite(pub) ? pub : null, polygons: [], areaDescs: [],
 	};
 }
 
@@ -149,6 +151,7 @@ export function parseCap(xml: string): CapInfo | null {
 		description: tag(info, "description"),
 		effective,
 		expires: parseTime(tag(info, "expires")),
+		sent: parseTime(tag(xml, "sent")),
 		polygons: tagAll(info, "polygon"),
 		areaDescs: tagAll(info, "areaDesc"),
 	};
@@ -209,6 +212,13 @@ async function fetchText(url: string): Promise<string | null> {
  */
 export type NowcastByBeach = Record<string, CapInfo[]> & { incomplete?: boolean };
 
+/** CAP files already read, by link (BMKG lists at most a few dozen at a time; the oldest are dropped). */
+const capCache = new Map<string, string>();
+const CAP_CACHE_MAX = 200;
+function trimCapCache(): void {
+	while (capCache.size > CAP_CACHE_MAX) capCache.delete(capCache.keys().next().value!);
+}
+
 export async function fetchNowcastByBeach(now = Date.now()): Promise<NowcastByBeach> {
 	const out: NowcastByBeach = Object.fromEntries(Object.keys(BEACH_AREA).map((b) => [b, []]));
 	// UAT test switch: simulated warnings go through the same CAP parsing and beach matching.
@@ -227,7 +237,9 @@ export async function fetchNowcastByBeach(now = Date.now()): Promise<NowcastByBe
 	}
 	const items = parseRssItems(rss).filter((i) => PROVINCE_KEYWORDS.some((k) => i.title.toLowerCase().includes(k)));
 	for (const item of items.slice(0, 15)) {
-		const xml = await fetchText(item.link);
+		// A file once read does not change: kept, so checking every 2 minutes does not fetch it again.
+		const xml = capCache.get(item.link) ?? await fetchText(item.link);
+		if (xml) capCache.set(item.link, xml);
 		let cap = xml ? parseCap(xml) : null;
 		let fromList = false;
 		if (!xml) {
@@ -248,6 +260,7 @@ export async function fetchNowcastByBeach(now = Date.now()): Promise<NowcastByBe
 		// Kept for explaining a late warning afterwards (3 Dec 2026), also when it names no field beach.
 		logBmkgFirstSeen({ ...cap, sent: tag(xml ?? "", "sent") || item.pubDate || null, beaches: matched, url: item.link, source: fromList ? "list" : "cap" });
 	}
+	trimCapCache();
 	return out;
 }
 
@@ -294,7 +307,7 @@ export function formatNowcastWhatsApp(w: NowcastWarning, beaches: string[], esca
 	return beaches
 		.map((b) => formatGroupAlert({
 			beachLocation: b, codes: [], likLevel: null, finalLevel: escalated.includes(b) ? "EKSTREM" : "SIAGA",
-			bmkgWarnings: [{ event: w.event, expires: w.expires, effective: w.effective }], reporterCount: 0, startedAt: w.effective ?? Date.now(),
+			bmkgWarnings: [{ event: w.event, expires: w.expires, effective: w.effective, sent: w.sent ?? null }], reporterCount: 0, startedAt: w.effective ?? Date.now(),
 		}))
 		.join("\n\n");
 }
@@ -374,7 +387,7 @@ export function buildNowcastAlertEvent(w: NowcastWarning, beach: string, now = D
 		reassurance: { shapRisk: likLevel ? String(likLevel).toUpperCase() : "NORMAL", bmkgRisk: "HIGH", agreed: bahaya, finalLevel: bahaya ? "EKSTREM" : "SIAGA" },
 		ml: { action_recommendation: action, active_warning: [], triggered_lik_codes: [], sign_description: w.event },
 		input: { lik_codes: [], beach_location: beach },
-		bmkg: { id: w.id, event: w.event, headline: w.headline, effective: w.effective, expires: w.expires },
+		bmkg: { id: w.id, event: w.event, headline: w.headline, effective: w.effective, expires: w.expires, sent: w.sent ?? null },
 	};
 }
 

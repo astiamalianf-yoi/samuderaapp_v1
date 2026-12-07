@@ -34,7 +34,7 @@ export function formatGroupAlert(p: {
 	weather?: string | null;
 	/** Forecast window with bad weather (from getBmkgData periodStart/periodEnd). */
 	bmkgPeriod?: { start: number; end: number } | null;
-	bmkgWarnings?: { event?: string; expires?: number | null; effective?: number | null }[];
+	bmkgWarnings?: { event?: string; expires?: number | null; effective?: number | null; sent?: number | null }[];
 	reporterCount: number;
 	startedAt: number;
 	endsAt?: number | null;
@@ -57,7 +57,7 @@ export function formatGroupAlert(p: {
 			endsAt: p.endsAt ?? null,
 		} : null,
 		bmkg: {
-			official: w0 ? { event: w0.event!, expires: w0.expires ?? null, effective: w0.effective ?? null } : null,
+			official: w0 ? { event: w0.event!, expires: w0.expires ?? null, effective: w0.effective ?? null, sent: w0.sent ?? null } : null,
 			forecastLevel: norm(p.bmkgForecastLevel),
 			windKmh: p.windKmh ?? null,
 			weather: p.weather ?? null,

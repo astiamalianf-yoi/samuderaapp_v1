@@ -156,7 +156,7 @@ export type BeachStatus = {
     forecastLevel?: "NORMAL" | "WASPADA" | "SIAGA" | "EKSTREM";
     periodStart?: number | null;
     periodEnd?: number | null;
-    warnings: { event: string; expires: number | null; effective?: number | null }[];
+    warnings: { event: string; expires: number | null; effective?: number | null; sent?: number | null }[];
     weather: string | null;
     windSpeed: number | null;
     windDirection: string | null;

@@ -118,6 +118,12 @@ describe("agreed wording, rows 1–15", () => {
 		expect(m).toContain("📱 Detail di aplikasi SAMUDRA.");
 		expect(m).not.toContain("Belum daftar");
 	});
+	test("official BMKG warning shows BMKG's issue time, not its start (7 Dec 2026)", () => {
+		const m = toWhatsAppText(buildWarningMessage({ beach: "Pantai Lhoknga", final: "SIAGA", channel: "wa", now: NOW, reportUrl: URL_, lik: null,
+			bmkg: { official: { event: "Hujan Lebat dan Petir", sent: t(12, 35), effective: t(12, 45), expires: t(16, 11) }, forecastLevel: "NORMAL" } }));
+		expect(m).toContain("Sumber: peringatan dini BMKG (resmi)\n🕒 Dikeluarkan BMKG 12.35 · berlaku sampai 16.11 WIB\n");
+		expect(m).not.toContain("Mulai 12.45");
+	});
 	test("WhatsApp bold: headings and labels in *asterisks*, no dikirim, no Belum daftar (rows 1–3)", () => {
 		const blocks = buildWarningMessage({ beach: "Pantai Lampuuk", final: "SIAGA", channel: "wa", now: NOW, reportUrl: URL_, lik: null,
 			bmkg: { official: { event: "Hujan lebat, petir dan angin kencang", effective: t(8, 0), expires: t(15, 0) }, forecastLevel: "NORMAL" } });

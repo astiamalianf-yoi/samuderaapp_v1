@@ -68,7 +68,7 @@ export function popupLines(st: BeachStatus | undefined, label: string): { head: 
     final: st?.level ?? "NORMAL",
     lik,
     bmkg: {
-      official: w ? { event: w.event, expires: w.expires, effective: w.effective ?? null } : null,
+      official: w ? { event: w.event, expires: w.expires, effective: w.effective ?? null, sent: w.sent ?? null } : null,
       forecastLevel: st?.bmkg.forecastLevel ?? (w ? "NORMAL" : st?.bmkg.level ?? "NORMAL"),
       windKmh: st?.bmkg.windSpeed ?? null,
       weather: st?.bmkg.weather ?? null,

@@ -176,7 +176,9 @@ if (!Number.isFinite(JWT_EXPIRES_SECONDS) || JWT_EXPIRES_SECONDS <= 0) {
 
 // BMKG short-term warnings (peringatan dini cuaca, CAP via RSS)
 export const BMKG_NOWCAST_ENABLED = (process.env.BMKG_NOWCAST_ENABLED ?? "true") !== "false";
-export const BMKG_NOWCAST_INTERVAL_MINUTES = Number(process.env.BMKG_NOWCAST_INTERVAL_MINUTES ?? 10);
+// Every 2 minutes (was 10): BMKG already lists a warning 25–45 minutes after issuing it (7 Dec 2026),
+// so SAMUDRA should not add up to 10 more. One small list request per check; files are cached.
+export const BMKG_NOWCAST_INTERVAL_MINUTES = Number(process.env.BMKG_NOWCAST_INTERVAL_MINUTES ?? 2);
 export const BMKG_NOWCAST_RSS_URL = process.env.BMKG_NOWCAST_RSS_URL ?? "https://www.bmkg.go.id/alerts/nowcast/id";
 
 /**

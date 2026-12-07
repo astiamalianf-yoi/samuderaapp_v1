@@ -19,6 +19,8 @@ export interface WeatherAlertProps {
   expiresAt?: number
   /** Start time (CAP effective, ms since epoch), when known. */
   effectiveAt?: number
+  /** When BMKG issued it (CAP sent, or the list's pubDate), ms since epoch. */
+  sentAt?: number
 }
 
 export function WeatherAlertCard({

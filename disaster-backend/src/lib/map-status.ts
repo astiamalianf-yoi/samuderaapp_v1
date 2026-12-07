@@ -37,7 +37,7 @@ export type BeachStatus = {
 		/** Forecast window with bad weather (BMKG 3-hourly slots). */
 		periodStart?: number | null;
 		periodEnd?: number | null;
-		warnings: { event: string; expires: number | null; effective?: number | null }[];
+		warnings: { event: string; expires: number | null; effective?: number | null; sent?: number | null }[];
 		weather: string | null;
 		windSpeed: number | null;
 		windDirection: string | null;
@@ -87,7 +87,7 @@ export async function beachStatus(beach: string, now = Date.now()): Promise<Beac
 			forecastLevel: LEVELS[fc]!,
 			periodStart: forecast?.periodStart ?? null,
 			periodEnd: forecast?.periodEnd ?? null,
-			warnings: nowcast.map((w) => ({ event: w.event, expires: w.expires, effective: w.effective })),
+			warnings: nowcast.map((w) => ({ event: w.event, expires: w.expires, effective: w.effective, sent: w.sent ?? null })),
 			weather: forecast?.weather ?? null,
 			windSpeed: forecast?.windSpeed ?? null,
 			windDirection: forecast?.windDirection ?? null,
