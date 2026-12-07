@@ -5,7 +5,7 @@ import { Cloud, CloudLightning, CloudRain, CloudSun, Sun } from "lucide-react"
 import { weatherIcon, weatherTone, windTone } from "../weatherTone"
 import { kmhToKnots } from "../warning"
 import { BmkgMarineCard } from "../../components/BmkgMarineCard"
-import type { BmkgData } from "../../services/reportService"
+import type { BmkgData, WaveInfo } from "../../services/reportService"
 
 const base: BmkgData = {
   beach: "pantai_lampuuk", weather: "Berawan", windSpeed: 3, humidity: 89,
@@ -85,5 +85,31 @@ describe("BmkgMarineCard agrees with the official BMKG warning card", () => {
       { ...warning, appliesToBeach: true, expiresAt: now - 60_000 },
     ]} /></MemoryRouter>)
     expect(screen.getByText("Cuaca normal")).toBeTruthy()
+  })
+})
+
+describe("Gelombang box in the BMKG forecast card (BMKG maritime API, 7 Dec 2026)", () => {
+  const lampuuk: WaveInfo = { area: "P.A.05", areaName: "Perairan Aceh Besar - Meulaboh", height: 1.1, category: "Rendah", slotTime: null, issued: null, warning: null }
+  const uleeLheue: WaveInfo = { area: "P.A.04", areaName: "Perairan Sabang Banda Aceh", height: 0.9, category: "Rendah", slotTime: null, issued: null,
+    warning: { category: "Sedang", validFrom: Date.UTC(2026, 11, 7, 0), validUntil: Date.UTC(2026, 11, 10, 0) } }
+  const show = (waves: WaveInfo) => render(<MemoryRouter><BmkgMarineCard data={base} waves={waves} /></MemoryRouter>)
+
+  it("Lampuuk: 1.1 m Rendah with its sea area, card stays normal", () => {
+    const { container } = show(lampuuk)
+    expect(screen.getByText("1.1 m · Rendah")).toBeTruthy()
+    expect(screen.getByText("Perairan Aceh Besar - Meulaboh")).toBeTruthy()
+    expect(screen.getByText("Cuaca normal")).toBeTruthy()
+    expect(container.querySelectorAll('[data-tone="waspada"], [data-tone="siaga"]').length).toBe(0)
+  })
+  it("Ulee Lheue: BMKG high-wave warning Sedang turns the box orange, with its end time", () => {
+    const { container } = show(uleeLheue)
+    const box = container.querySelector('[data-tone="waspada"]')!
+    expect(box.textContent).toContain("Gelombang")
+    expect(box.textContent).toContain("Peringatan gelombang Sedang s.d. 10 Des 07.00 WIB")
+    expect(screen.getByText("Perlu waspada")).toBeTruthy()
+  })
+  it("Tinggi (2.5 m or more) is red", () => {
+    const { container } = show({ ...lampuuk, height: 2.8, category: "Tinggi" })
+    expect(container.querySelector('[data-tone="siaga"]')!.textContent).toContain("Berbahaya untuk perahu nelayan")
   })
 })

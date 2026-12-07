@@ -4,6 +4,17 @@ import type { FishermanProfile } from '../lib/profile';
 import { API_BASE_URL } from '../config';
 import { loadRegistration } from '../lib/registration';
 
+/** Wave height and BMKG's high-wave warning for a beach's sea area (backend /api/bmkg/:beach/waves). */
+export interface WaveInfo {
+  area: string;
+  areaName: string;
+  height: number | null;
+  category: string | null;
+  slotTime: number | null;
+  issued: number | null;
+  warning: { category: string; validFrom: number | null; validUntil: number | null } | null;
+}
+
 export interface BmkgData {
   beach: string;
   weather: string;
@@ -112,6 +123,12 @@ export const reportService = {
   async getBmkg(beachLocation: BeachLocation): Promise<BmkgData | null> {
     const response = await fetch(`${API_BASE_URL}/api/bmkg/${encodeURIComponent(beachLocation)}`);
     const body = await handleResponse<{ ok: boolean; data: BmkgData | null }>(response);
+    return body.data ?? null;
+  },
+
+  async getWaves(beachLocation: BeachLocation): Promise<WaveInfo | null> {
+    const response = await fetch(`${API_BASE_URL}/api/bmkg/${encodeURIComponent(beachLocation)}/waves`);
+    const body = await handleResponse<{ ok: boolean; data: WaveInfo | null }>(response);
     return body.data ?? null;
   },
 

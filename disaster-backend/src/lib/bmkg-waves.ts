@@ -1,0 +1,117 @@
+/**
+ * Wave height for a beach from BMKG's public maritime API (maritim.bmkg.go.id/apidoc, 7 Dec 2026):
+ * the sea-area forecast (perairan/{code}.json, hourly for day 1, then every 3 hours) and the high-wave
+ * warning (wave-warning.json, sea areas at Sedang / Tinggi / Sangat Tinggi / Ekstrem for 3 days).
+ * Shown in the "Prakiraan cuaca BMKG" card only; it does not change the warning level (agreed 7 Dec).
+ * No key; BMKG updates the files about once a day, so they are kept for 30 minutes.
+ */
+import { BMKG_MARINE_API_URL } from "../config";
+
+/** BMKG sea area (perairan) of each beach. */
+export const BEACH_SEA_AREA: Record<string, string> = {
+	pantai_lampuuk: "P.A.05", // Perairan Aceh Besar - Meulaboh
+	pantai_lhoknga: "P.A.05",
+	pantai_ulee_lheue: "P.A.04", // Perairan Sabang Banda Aceh
+	pantai_depok: "P.N.02", // Perairan Bantul
+	pantai_samas: "P.N.02",
+	pantai_pangandaran: "P.J.12", // Perairan Pangandaran
+	pantai_batu_karas: "P.J.12",
+	pantai_bojongsalawe: "P.J.12",
+};
+
+/** BMKG wave categories, low to high (glosarium: Tenang < 0.5 m … Sangat Ekstrem > 9 m). */
+export const WAVE_CATS = ["Tenang", "Rendah", "Sedang", "Tinggi", "Sangat Tinggi", "Ekstrem", "Sangat Ekstrem"] as const;
+const WARNING_KEYS: [string, string][] = [["sedang", "Sedang"], ["tinggi", "Tinggi"], ["sangat_tinggi", "Sangat Tinggi"], ["ekstrem", "Ekstrem"]];
+
+export type WaveInfo = {
+	area: string; // sea area code, e.g. P.A.05
+	areaName: string; // "Perairan Aceh Besar - Meulaboh"
+	height: number | null; // metres, for the current forecast slot
+	category: string | null; // BMKG wave_cat of that slot
+	slotTime: number | null; // ms, start of that slot
+	issued: number | null; // ms, when BMKG issued the forecast
+	warning: { category: string; validFrom: number | null; validUntil: number | null } | null; // high-wave warning
+};
+
+type Slot = { time: string; wave_height?: number; wave_cat?: string };
+type Perairan = { code?: string; name?: { id?: string }; issued?: string; [k: string]: unknown };
+type WaveWarning = { regions?: Record<string, { valid_from?: string; valid_until?: string; time_zone?: string; warning?: Record<string, { code: string }[]> }> };
+
+/** "2026-12-07 03:00 UTC" -> ms. */
+export function utcTime(s?: string | null): number | null {
+	if (!s) return null;
+	const t = Date.parse(s.trim().replace(" UTC", "Z").replace(" ", "T"));
+	return Number.isFinite(t) ? t : null;
+}
+
+/** "2026-12-07T07:00" in WIB (BMKG's wave warning) -> ms. */
+function localTime(s?: string | null, zone = "WIB"): number | null {
+	if (!s) return null;
+	const off = { WIB: "+07:00", WITA: "+08:00", WIT: "+09:00" }[zone] ?? "+07:00";
+	const t = Date.parse(`${s.length === 16 ? `${s}:00` : s}${off}`);
+	return Number.isFinite(t) ? t : null;
+}
+
+/** The forecast slot in force now: the latest slot that has started (or the first one, before it starts). */
+export function currentSlot(p: Perairan, now = Date.now()): Slot | null {
+	const slots = Object.keys(p).filter((k) => k.startsWith("forecast")).flatMap((k) => (Array.isArray(p[k]) ? (p[k] as Slot[]) : []))
+		.map((s) => ({ s, t: utcTime(s.time) })).filter((x): x is { s: Slot; t: number } => x.t !== null).sort((a, b) => a.t - b.t);
+	if (!slots.length) return null;
+	let cur = slots[0]!;
+	for (const x of slots) if (x.t <= now) cur = x;
+	return cur.s;
+}
+
+/** The highest high-wave warning category that names this sea area. */
+export function warningFor(ww: WaveWarning | null, area: string): WaveInfo["warning"] {
+	let best: WaveInfo["warning"] = null;
+	for (const r of Object.values(ww?.regions ?? {})) {
+		for (const [key, label] of WARNING_KEYS) {
+			if ((r.warning?.[key] ?? []).some((a) => a.code === area)) {
+				if (!best || WAVE_CATS.indexOf(label as (typeof WAVE_CATS)[number]) > WAVE_CATS.indexOf(best.category as (typeof WAVE_CATS)[number])) {
+					best = { category: label, validFrom: localTime(r.valid_from, r.time_zone), validUntil: localTime(r.valid_until, r.time_zone) };
+				}
+			}
+		}
+	}
+	return best;
+}
+
+export function waveInfo(area: string, p: Perairan | null, ww: WaveWarning | null, now = Date.now()): WaveInfo {
+	const slot = p ? currentSlot(p, now) : null;
+	return {
+		area,
+		areaName: p?.name?.id ?? area,
+		height: typeof slot?.wave_height === "number" ? slot.wave_height : null,
+		category: slot?.wave_cat ?? null,
+		slotTime: utcTime(slot?.time),
+		issued: utcTime(p?.issued ?? null),
+		warning: warningFor(ww, area),
+	};
+}
+
+const cache = new Map<string, { at: number; body: unknown }>();
+const TTL_MS = 30 * 60_000;
+
+async function getJson<T>(path: string, now = Date.now()): Promise<T | null> {
+	const hit = cache.get(path);
+	if (hit && now - hit.at < TTL_MS) return hit.body as T;
+	try {
+		const res = await fetch(`${BMKG_MARINE_API_URL}/${path}`, { headers: { Accept: "application/json", "User-Agent": "SamudraEWS/1.0" }, signal: AbortSignal.timeout(15000) });
+		if (!res.ok) return (hit?.body as T) ?? null;
+		const body = (await res.json()) as T;
+		cache.set(path, { at: now, body });
+		return body;
+	} catch {
+		return (hit?.body as T) ?? null; // keep the last good copy when BMKG cannot be reached
+	}
+}
+
+/** Wave height and high-wave warning for a beach (null for a beach without a BMKG sea area). */
+export async function getBeachWaves(beach: string, now = Date.now()): Promise<WaveInfo | null> {
+	const area = BEACH_SEA_AREA[beach];
+	if (!area) return null;
+	const [p, ww] = await Promise.all([getJson<Perairan>(`perairan/${area}.json`, now), getJson<WaveWarning>("wave-warning.json", now)]);
+	if (!p && !ww) return null;
+	return waveInfo(area, p, ww, now);
+}

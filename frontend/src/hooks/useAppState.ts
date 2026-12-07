@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { reportService } from "../services/reportService"
-import type { BmkgData } from "../services/reportService"
+import type { BmkgData, WaveInfo } from "../services/reportService"
 import type { ActiveReportResponse, BeachLocation, PersonalWarningResponse } from "../types/api"
 import { BEACH_KEY, loadProfile, type FishermanProfile } from "../lib/profile"
 import { loadRegistration, type Registration } from "../lib/registration"
@@ -181,6 +181,20 @@ export function usePersonalWarning(beach: BeachLocation, profile: FishermanProfi
   }, [beach, profile, alertId])
 
   return personal
+}
+
+/** Wave height and high-wave warning for the beach's BMKG sea area (shown in the Prakiraan card). */
+export function useWaves(beach: BeachLocation) {
+  const [data, setData] = useState<WaveInfo | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    setData(null)
+    reportService.getWaves(beach).then((d) => !cancelled && setData(d)).catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [beach])
+  return data
 }
 
 export function useBmkg(beach: BeachLocation) {

@@ -7,7 +7,7 @@ import { ReportFollowupCards } from "../components/ReportFollowupCards"
 import { BmkgMarineCard } from "../components/BmkgMarineCard"
 import { PushNotificationCard } from "../components/PushNotificationCard"
 import { WeatherAlertList } from "../components/WeatherAlertList"
-import { useBmkg, useHomeBeach, useRegistration, useSelectedBeach } from "../hooks/useAppState"
+import { useBmkg, useWaves, useHomeBeach, useRegistration, useSelectedBeach } from "../hooks/useAppState"
 import { useWeatherAlerts } from "../hooks/useWeatherAlerts"
 import { BEACH_LOCATIONS } from "../constants/observationData"
 
@@ -17,6 +17,7 @@ export function HomePage() {
   const registration = useRegistration()
   const weather = useWeatherAlerts(beach)
   const bmkg = useBmkg(beach)
+  const waves = useWaves(beach)
   const beachLabel = BEACH_LOCATIONS.find((b) => b.value === beach)?.label ?? beach
 
   return (
@@ -60,7 +61,7 @@ export function HomePage() {
         <WhatsAppGroupCard beach={beach} beachLabel={beachLabel} />
 
         {/* Both for this beach only: the forecast, then BMKG's official warnings that cover it. */}
-        <BmkgMarineCard data={bmkg} alerts={weather.alerts} beachLabel={beachLabel} />
+        <BmkgMarineCard data={bmkg} alerts={weather.alerts} beachLabel={beachLabel} waves={waves} />
 
         <section className="space-y-3">
           <h2 className="text-xl font-extrabold">Peringatan cuaca BMKG · {beachLabel}</h2>

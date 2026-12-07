@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom"
-import { ArrowRight, Droplets, Thermometer, Wind } from "lucide-react"
-import type { BmkgData } from "../services/reportService"
+import { ArrowRight, Droplets, Thermometer, Waves, Wind } from "lucide-react"
+import type { BmkgData, WaveInfo } from "../services/reportService"
 import { translateWindDirection } from "../utils/weatherUtils"
 import { assessBmkg, kmhToKnots } from "../lib/warning"
 import type { WeatherAlertProps } from "./WeatherAlertCard"
@@ -31,13 +31,17 @@ function PerJamLink() {
  * orange (WASPADA) or red (SIAGA) when its value crosses a limit of the BMKG situation table.
  * "Per jam" opens the following time slots of the same forecast.
  */
-export function BmkgMarineCard({ data, alerts = [], beachLabel }: { data: BmkgData | null; alerts?: WeatherAlertProps[]; beachLabel?: string }) {
+export function BmkgMarineCard({ data, alerts = [], beachLabel, waves = null }: {
+  data: BmkgData | null; alerts?: WeatherAlertProps[]; beachLabel?: string; waves?: WaveInfo | null
+}) {
   const title = `Prakiraan cuaca BMKG${beachLabel ? ` · ${beachLabel}` : ""}`
   // An official BMKG warning (peringatan dini) covering this beach and not yet expired is SIAGA in
   // the situation table, whatever the ordinary forecast for this time slot says. Same check as the
   // status card (assessBmkg), so the two cards always agree.
   const official = assessBmkg(data, alerts).warnings[0]
-  // BMKG's public forecast API has no wave height, so it is not shown.
+  // Wave height comes from BMKG's maritime API (sea-area forecast + high-wave warning), 7 Dec 2026.
+  // It colours this card only; the final status card is not changed by it (agreed 7 Dec).
+  const gTone = waveTone(waves)
   if (!data) {
     return (
       <section className="rounded-2xl border-2 p-4 bg-white border-gray-200">
@@ -53,8 +57,8 @@ export function BmkgMarineCard({ data, alerts = [], beachLabel }: { data: BmkgDa
 
   const wTone = official ? "siaga" : weatherTone(data)
   const aTone = windTone(data.windSpeed)
-  const siaga = wTone === "siaga" || aTone === "siaga"
-  const unusual = wTone !== "normal" || aTone !== "normal"
+  const siaga = wTone === "siaga" || aTone === "siaga" || gTone === "siaga"
+  const unusual = wTone !== "normal" || aTone !== "normal" || gTone !== "normal"
   const knots = kmhToKnots(data.windSpeed)
   const direction = data.windDirection ? translateWindDirection(data.windDirection) : ""
 
@@ -88,8 +92,45 @@ export function BmkgMarineCard({ data, alerts = [], beachLabel }: { data: BmkgDa
           note={aTone === "siaga" ? "Sangat kencang" : aTone === "waspada" ? "Kencang" : undefined} />
         <Stat Icon={Thermometer} label="Suhu" value={`${data.temperature}°C`} tone="normal" />
         <Stat Icon={Droplets} label="Lembap" value={data.humidity != null ? `${data.humidity}%` : "-"} tone="normal" />
+        {waves && <WaveStat waves={waves} tone={gTone} />}
       </div>
     </section>
+  )
+}
+
+const WAVE_RANK = ["Tenang", "Rendah", "Sedang", "Tinggi", "Sangat Tinggi", "Ekstrem", "Sangat Ekstrem"]
+const rank = (c?: string | null) => (c ? WAVE_RANK.indexOf(c) : -1)
+
+/**
+ * Sedang (1,25–2,5 m) is already risky for fishing boats in BMKG's own advice (boats: waves above
+ * 1,25 m); Tinggi (2,5 m) and above is dangerous. Takes the higher of the forecast slot and BMKG's
+ * high-wave warning for the sea area.
+ */
+export function waveTone(w: WaveInfo | null): Tone {
+  if (!w) return "normal"
+  const r = Math.max(rank(w.category), rank(w.warning?.category))
+  if (r >= rank("Tinggi") || (w.height ?? 0) >= 2.5) return "siaga"
+  if (r >= rank("Sedang") || (w.height ?? 0) >= 1.25) return "waspada"
+  return "normal"
+}
+
+const wibDayTime = (t: number) => {
+  const tz = { timeZone: "Asia/Jakarta" } as const
+  const day = new Intl.DateTimeFormat("id-ID", { ...tz, day: "numeric", month: "short" }).format(t)
+  const time = new Intl.DateTimeFormat("id-ID", { ...tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(t).replace(":", ".")
+  return `${day} ${time} WIB`
+}
+
+/** Full-width box under the four others: height and category now, the sea area, BMKG's high-wave warning. */
+function WaveStat({ waves, tone }: { waves: WaveInfo; tone: Tone }) {
+  const value = waves.height != null ? `${waves.height} m${waves.category ? ` · ${waves.category}` : ""}` : waves.category ?? "-"
+  const note = waves.warning
+    ? `Peringatan gelombang ${waves.warning.category}${waves.warning.validUntil ? ` s.d. ${wibDayTime(waves.warning.validUntil)}` : ""}`
+    : tone === "siaga" ? "Berbahaya untuk perahu nelayan" : tone === "waspada" ? "Berisiko untuk perahu nelayan" : undefined
+  return (
+    <div className="col-span-2">
+      <Stat Icon={Waves} label="Gelombang" value={value} sub={waves.areaName} note={note} tone={tone} />
+    </div>
   )
 }
 

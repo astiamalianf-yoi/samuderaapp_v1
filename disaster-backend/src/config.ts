@@ -179,6 +179,8 @@ export const BMKG_NOWCAST_ENABLED = (process.env.BMKG_NOWCAST_ENABLED ?? "true")
 // Every 2 minutes (was 10): BMKG already lists a warning 25–45 minutes after issuing it (7 Dec 2026),
 // so SAMUDRA should not add up to 10 more. One small list request per check; files are cached.
 export const BMKG_NOWCAST_INTERVAL_MINUTES = Number(process.env.BMKG_NOWCAST_INTERVAL_MINUTES ?? 2);
+// BMKG's public maritime API (maritim.bmkg.go.id/apidoc): sea-area forecasts and high-wave warnings.
+export const BMKG_MARINE_API_URL = process.env.BMKG_MARINE_API_URL ?? "https://dataweb.bmkg.go.id/maritim/fisp/multi-api";
 export const BMKG_NOWCAST_RSS_URL = process.env.BMKG_NOWCAST_RSS_URL ?? "https://www.bmkg.go.id/alerts/nowcast/id";
 
 /**

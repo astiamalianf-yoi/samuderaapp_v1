@@ -4,6 +4,7 @@ import { getActiveNowcast } from "../lib/bmkg-nowcast";
 import { listSimWarnings, SIM_ENABLED, simWarningCap, simWarningsRss } from "../lib/bmkg-sim";
 import { ALLOWED_BEACH_LOCATIONS } from "../types";
 import { allBeachStatus } from "../lib/map-status";
+import { getBeachWaves } from "../lib/bmkg-waves";
 
 const route = new Hono();
 
@@ -43,6 +44,15 @@ route.get("/bmkg/:beach/forecast", async (c) => {
 	const cuaca = await getBmkgForecastSlots(beach);
 	if (!cuaca) return c.json({ ok: false, error: "bmkg_unavailable" }, 502);
 	return c.json({ data: [{ cuaca }] });
+});
+
+/** Wave height and BMKG's high-wave warning for the beach's sea area ("Prakiraan cuaca BMKG" card, 7 Dec 2026). */
+route.get("/bmkg/:beach/waves", async (c) => {
+	const beach = c.req.param("beach").toLowerCase();
+	if (!ALLOWED_BEACH_LOCATIONS.includes(beach as (typeof ALLOWED_BEACH_LOCATIONS)[number])) {
+		return c.json({ ok: false, error: `Unknown beach: ${beach}` }, 400);
+	}
+	return c.json({ ok: true, data: await getBeachWaves(beach) });
 });
 
 route.get("/bmkg/:beach", async (c) => {
