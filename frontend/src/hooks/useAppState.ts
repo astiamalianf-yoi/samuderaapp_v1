@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { reportService } from "../services/reportService"
+import { useRefreshTick } from "./useRefreshTick"
 import type { BmkgData, WaveInfo } from "../services/reportService"
 import type { ActiveReportResponse, BeachLocation, PersonalWarningResponse } from "../types/api"
 import { BEACH_KEY, loadProfile, type FishermanProfile } from "../lib/profile"
@@ -155,6 +156,11 @@ export function useActiveWarning(beach: BeachLocation) {
     const id = setInterval(() => refresh(true), 30000)
     return () => clearInterval(id)
   }, [refresh])
+  // Also at once when the app comes back to the front (phone unlocked, tab reopened).
+  const tick = useRefreshTick()
+  useEffect(() => {
+    if (tick > 0) refresh(true)
+  }, [tick, refresh])
 
   return { data, loading, error, updatedAt, refresh }
 }
@@ -186,26 +192,28 @@ export function usePersonalWarning(beach: BeachLocation, profile: FishermanProfi
 /** Wave height and high-wave warning for the beach's BMKG sea area (shown in the Prakiraan card). */
 export function useWaves(beach: BeachLocation) {
   const [data, setData] = useState<WaveInfo | null>(null)
+  const tick = useRefreshTick()
+  useEffect(() => setData(null), [beach])
   useEffect(() => {
     let cancelled = false
-    setData(null)
     reportService.getWaves(beach).then((d) => !cancelled && setData(d)).catch(() => undefined)
     return () => {
       cancelled = true
     }
-  }, [beach])
+  }, [beach, tick])
   return data
 }
 
 export function useBmkg(beach: BeachLocation) {
   const [data, setData] = useState<BmkgData | null>(null)
+  const tick = useRefreshTick()
+  useEffect(() => setData(null), [beach])
   useEffect(() => {
     let cancelled = false
-    setData(null)
     reportService.getBmkg(beach).then((d) => !cancelled && setData(d)).catch(() => undefined)
     return () => {
       cancelled = true
     }
-  }, [beach])
+  }, [beach, tick])
   return data
 }

@@ -201,6 +201,12 @@ registerRoute(
   })
 );
 
+// A new version activates at once (registerType autoUpdate, 7 Dec 2026): the page then reloads once
+// with the new code, instead of waiting for "Muat ulang" while showing old warnings.
+self.addEventListener("install", () => {
+  self.skipWaiting()
+})
+
 // Take control of open pages as soon as this worker is active, so that a report sent without
 // signal on the very first visit is queued by the worker below (found 16 Nov 2026).
 clientsClaim()

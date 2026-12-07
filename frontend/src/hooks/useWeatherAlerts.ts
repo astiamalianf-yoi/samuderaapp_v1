@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { useRefreshTick } from "./useRefreshTick"
 import type { WeatherAlertProps } from "../components/WeatherAlertCard"
 import { WEATHER_CONFIG, PROXY_REPLACEMENTS } from "../constants/weatherConfig"
 import {
@@ -164,14 +165,21 @@ export function useWeatherAlerts(selectedBeach?: BeachLocation, disableFilter: b
   const [alerts, setAlerts] = useState<WeatherAlertProps[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Reloaded every 2 minutes and when the app comes back to the front; the skeleton only shows when
+  // the beach changes, not on these quiet refreshes.
+  const tick = useRefreshTick()
+  const shownKey = useRef<string | null>(null)
 
   useEffect(() => {
     if (!enabled) return
     const controller = new AbortController()
+    const key = `${selectedBeach ?? ""}|${disableFilter}`
+    const quiet = shownKey.current === key
+    shownKey.current = key
 
     async function fetchAlerts() {
       try {
-        setLoading(true)
+        if (!quiet) setLoading(true)
         setError(null)
 
         const parser = new DOMParser()
@@ -270,7 +278,7 @@ export function useWeatherAlerts(selectedBeach?: BeachLocation, disableFilter: b
 
     fetchAlerts()
     return () => controller.abort()
-  }, [selectedBeach, disableFilter, enabled])
+  }, [selectedBeach, disableFilter, enabled, tick])
 
   return { alerts, loading, error }
 }

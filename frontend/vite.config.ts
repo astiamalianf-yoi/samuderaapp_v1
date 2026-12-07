@@ -18,7 +18,9 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: "prompt",
+      // autoUpdate (7 Dec 2026, was "prompt"): a new version takes over by itself, so a phone never
+      // keeps old warning code because nobody tapped "Muat ulang".
+      registerType: "autoUpdate",
       strategies: "injectManifest",
       srcDir: "src",
       filename: "sw.ts",
