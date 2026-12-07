@@ -21,6 +21,13 @@ describe("Peringatan cuaca BMKG on Beranda: this beach only", () => {
       state={state([alert("Peringatan di Gayo", false), alert("Peringatan Aceh Besar", true, Date.now() + 3_600_000)])} /></MemoryRouter>)
     expect(screen.getByText(/Peringatan Aceh Besar/)).toBeTruthy()
     expect(screen.queryByText(/Gayo/)).toBeNull()
-    expect(screen.getByText("1 / 1")).toBeTruthy()
+    // One warning: no slider arrows over the card (7 Dec 2026).
+    expect(screen.queryByRole("button", { name: /sebelumnya|berikutnya/ })).toBeNull()
+  })
+  it("two warnings: arrows and 'Peringatan 1 dari 2' under the card", () => {
+    render(<MemoryRouter><WeatherAlertList selectedBeach="pantai_lampuuk" onlyThisBeach beachLabel="Pantai Lampuuk"
+      state={state([alert("Peringatan Aceh Besar", true, Date.now() + 3_600_000), alert("Peringatan Lhoknga", true, Date.now() + 3_600_000)])} /></MemoryRouter>)
+    expect(screen.getByText("Peringatan 1 dari 2")).toBeTruthy()
+    expect(screen.getByRole("button", { name: /berikutnya/ })).toBeTruthy()
   })
 })

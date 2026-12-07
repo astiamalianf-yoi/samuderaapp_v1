@@ -73,34 +73,37 @@ export function WeatherAlertList({ selectedBeach, disableFilter = false, state, 
     setActiveIndex((prev) => Math.min(alerts.length - 1, prev + 1))
   }
 
+  // One warning: just the card. Several: arrows and "1 / N" under the card, so they never cover its
+  // text (7 Dec 2026; before, greyed-out arrows sat on the card even for a single warning).
+  if (alerts.length === 1) return <WeatherAlertCard {...alerts[0]} id={0} />
+
   return (
     <div className="space-y-3">
-      <div className="relative">
-        <WeatherAlertCard {...alerts[activeIndex]} id={activeIndex} />
+      <WeatherAlertCard {...alerts[activeIndex]} id={activeIndex} />
 
+      <div className="flex items-center justify-between">
         <button
           type="button"
           onClick={handlePrev}
           disabled={activeIndex === 0}
           aria-label="Peringatan cuaca sebelumnya"
-          className="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full border border-gray-300 bg-white/95 shadow-sm flex items-center justify-center text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="w-11 h-11 rounded-full border border-gray-300 bg-white shadow-sm flex items-center justify-center text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <ChevronLeft className="w-5 h-5" aria-hidden />
         </button>
+        <p className="text-sm text-gray-600">
+          Peringatan {activeIndex + 1} dari {alerts.length}
+        </p>
         <button
           type="button"
           onClick={handleNext}
           disabled={activeIndex === alerts.length - 1}
           aria-label="Peringatan cuaca berikutnya"
-          className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full border border-gray-300 bg-white/95 shadow-sm flex items-center justify-center text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="w-11 h-11 rounded-full border border-gray-300 bg-white shadow-sm flex items-center justify-center text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <ChevronRight className="w-5 h-5" aria-hidden />
         </button>
       </div>
-
-      <p className="text-xs text-gray-500 text-center">
-        {activeIndex + 1} / {alerts.length}
-      </p>
     </div>
   )
 }
