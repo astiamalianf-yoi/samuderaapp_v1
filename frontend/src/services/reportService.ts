@@ -12,7 +12,8 @@ export interface WaveInfo {
   category: string | null;
   slotTime: number | null;
   issued: number | null;
-  warning: { category: string; validFrom: number | null; validUntil: number | null } | null;
+  warning: { category: string; validFrom: number | null; validUntil: number | null; synoptic: string | null } | null;
+  warningPeriod: { validFrom: number | null; validUntil: number | null; synoptic: string | null } | null;
 }
 
 export interface BmkgData {

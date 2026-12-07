@@ -19,6 +19,10 @@ export const BEACH_SEA_AREA: Record<string, string> = {
 	pantai_bojongsalawe: "P.J.12",
 };
 
+/** Region of wave-warning.json that covers each sea area prefix. */
+const AREA_REGION: Record<string, string> = { "P.A": "Aceh", "P.N": "DI Yogyakarta", "P.J": "DKI & Jawa Barat" };
+const regionOf = (area: string) => AREA_REGION[area.split(".").slice(0, 2).join(".")] ?? null;
+
 /** BMKG wave categories, low to high (glosarium: Tenang < 0.5 m … Sangat Ekstrem > 9 m). */
 export const WAVE_CATS = ["Tenang", "Rendah", "Sedang", "Tinggi", "Sangat Tinggi", "Ekstrem", "Sangat Ekstrem"] as const;
 const WARNING_KEYS: [string, string][] = [["sedang", "Sedang"], ["tinggi", "Tinggi"], ["sangat_tinggi", "Sangat Tinggi"], ["ekstrem", "Ekstrem"]];
@@ -30,12 +34,15 @@ export type WaveInfo = {
 	category: string | null; // BMKG wave_cat of that slot
 	slotTime: number | null; // ms, start of that slot
 	issued: number | null; // ms, when BMKG issued the forecast
-	warning: { category: string; validFrom: number | null; validUntil: number | null } | null; // high-wave warning
+	warning: { category: string; validFrom: number | null; validUntil: number | null; synoptic: string | null } | null; // high-wave warning
+	/** Period of BMKG's high-wave warning for the region, also when this sea area is not on it. */
+	warningPeriod: { validFrom: number | null; validUntil: number | null; synoptic: string | null } | null;
 };
 
 type Slot = { time: string; wave_height?: number; wave_cat?: string };
 type Perairan = { code?: string; name?: { id?: string }; issued?: string; [k: string]: unknown };
-type WaveWarning = { regions?: Record<string, { valid_from?: string; valid_until?: string; time_zone?: string; warning?: Record<string, { code: string }[]> }> };
+type Region = { valid_from?: string; valid_until?: string; time_zone?: string; synoptic?: { id?: string }; warning?: Record<string, { code: string }[]> };
+type WaveWarning = { regions?: Record<string, Region> };
 
 /** "2026-12-07 03:00 UTC" -> ms. */
 export function utcTime(s?: string | null): number | null {
@@ -69,12 +76,20 @@ export function warningFor(ww: WaveWarning | null, area: string): WaveInfo["warn
 		for (const [key, label] of WARNING_KEYS) {
 			if ((r.warning?.[key] ?? []).some((a) => a.code === area)) {
 				if (!best || WAVE_CATS.indexOf(label as (typeof WAVE_CATS)[number]) > WAVE_CATS.indexOf(best.category as (typeof WAVE_CATS)[number])) {
-					best = { category: label, validFrom: localTime(r.valid_from, r.time_zone), validUntil: localTime(r.valid_until, r.time_zone) };
+					best = { category: label, validFrom: localTime(r.valid_from, r.time_zone), validUntil: localTime(r.valid_until, r.time_zone), synoptic: r.synoptic?.id?.trim() || null };
 				}
 			}
 		}
 	}
 	return best;
+}
+
+/** Validity and synoptic text of the region's high-wave warning (to say "no warning for this area until …"). */
+export function periodFor(ww: WaveWarning | null, area: string): WaveInfo["warningPeriod"] {
+	const name = regionOf(area);
+	const r = name ? ww?.regions?.[name] : undefined;
+	if (!r) return null;
+	return { validFrom: localTime(r.valid_from, r.time_zone), validUntil: localTime(r.valid_until, r.time_zone), synoptic: r.synoptic?.id?.trim() || null };
 }
 
 export function waveInfo(area: string, p: Perairan | null, ww: WaveWarning | null, now = Date.now()): WaveInfo {
@@ -87,6 +102,7 @@ export function waveInfo(area: string, p: Perairan | null, ww: WaveWarning | nul
 		slotTime: utcTime(slot?.time),
 		issued: utcTime(p?.issued ?? null),
 		warning: warningFor(ww, area),
+		warningPeriod: periodFor(ww, area),
 	};
 }
 

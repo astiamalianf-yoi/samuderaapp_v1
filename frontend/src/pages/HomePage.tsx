@@ -5,6 +5,7 @@ import { BeachPicker } from "../components/BeachPicker"
 import { WarningStatusCard } from "../components/WarningStatusCard"
 import { ReportFollowupCards } from "../components/ReportFollowupCards"
 import { BmkgMarineCard } from "../components/BmkgMarineCard"
+import { WaveWarningCard } from "../components/WaveWarningCard"
 import { PushNotificationCard } from "../components/PushNotificationCard"
 import { WeatherAlertList } from "../components/WeatherAlertList"
 import { useBmkg, useWaves, useHomeBeach, useRegistration, useSelectedBeach } from "../hooks/useAppState"
@@ -66,6 +67,12 @@ export function HomePage() {
         <section className="space-y-3">
           <h2 className="text-xl font-extrabold">Peringatan cuaca BMKG · {beachLabel}</h2>
           <WeatherAlertList selectedBeach={beach} state={weather} onlyThisBeach beachLabel={beachLabel} />
+        </section>
+
+        {/* BMKG's high-wave warning for this beach's sea area (display only, 7 Dec 2026). */}
+        <section className="space-y-3">
+          <h2 className="text-xl font-extrabold">Peringatan gelombang tinggi BMKG · {beachLabel}</h2>
+          <WaveWarningCard waves={waves} />
         </section>
 
       </div>

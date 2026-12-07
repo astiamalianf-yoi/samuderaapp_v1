@@ -5,6 +5,7 @@ import { Cloud, CloudLightning, CloudRain, CloudSun, Sun } from "lucide-react"
 import { weatherIcon, weatherTone, windTone } from "../weatherTone"
 import { kmhToKnots } from "../warning"
 import { BmkgMarineCard } from "../../components/BmkgMarineCard"
+import { WAVE_ADVICE, WaveWarningCard } from "../../components/WaveWarningCard"
 import type { BmkgData, WaveInfo } from "../../services/reportService"
 
 const base: BmkgData = {
@@ -89,9 +90,10 @@ describe("BmkgMarineCard agrees with the official BMKG warning card", () => {
 })
 
 describe("Gelombang box in the BMKG forecast card (BMKG maritime API, 7 Dec 2026)", () => {
-  const lampuuk: WaveInfo = { area: "P.A.05", areaName: "Perairan Aceh Besar - Meulaboh", height: 1.1, category: "Rendah", slotTime: null, issued: null, warning: null }
+  const lampuuk: WaveInfo = { area: "P.A.05", areaName: "Perairan Aceh Besar - Meulaboh", height: 1.1, category: "Rendah", slotTime: null, issued: null, warning: null,
+    warningPeriod: { validFrom: Date.UTC(2026, 11, 7, 0), validUntil: Date.UTC(2026, 11, 10, 0), synoptic: null } }
   const uleeLheue: WaveInfo = { area: "P.A.04", areaName: "Perairan Sabang Banda Aceh", height: 0.9, category: "Rendah", slotTime: null, issued: null,
-    warning: { category: "Sedang", validFrom: Date.UTC(2026, 11, 7, 0), validUntil: Date.UTC(2026, 11, 10, 0) } }
+    warning: { category: "Sedang", validFrom: Date.UTC(2026, 11, 7, 0), validUntil: Date.UTC(2026, 11, 10, 0), synoptic: "Terpantau gelombang Rossby." }, warningPeriod: null }
   const show = (waves: WaveInfo) => render(<MemoryRouter><BmkgMarineCard data={base} waves={waves} /></MemoryRouter>)
 
   it("Lampuuk: 1.1 m Rendah with its sea area, card stays normal", () => {
@@ -101,15 +103,35 @@ describe("Gelombang box in the BMKG forecast card (BMKG maritime API, 7 Dec 2026
     expect(screen.getByText("Cuaca normal")).toBeTruthy()
     expect(container.querySelectorAll('[data-tone="waspada"], [data-tone="siaga"]').length).toBe(0)
   })
-  it("Ulee Lheue: BMKG high-wave warning Sedang turns the box orange, with its end time", () => {
+  it("Ulee Lheue: the box shows the height only; BMKG's warning is in its own card", () => {
     const { container } = show(uleeLheue)
-    const box = container.querySelector('[data-tone="waspada"]')!
-    expect(box.textContent).toContain("Gelombang")
-    expect(box.textContent).toContain("Peringatan gelombang Sedang s.d. 10 Des 07.00 WIB")
-    expect(screen.getByText("Perlu waspada")).toBeTruthy()
+    expect(screen.getByText("0.9 m · Rendah")).toBeTruthy()
+    expect(container.textContent).not.toContain("Peringatan gelombang")
+    expect(container.querySelectorAll('[data-tone="waspada"], [data-tone="siaga"]').length).toBe(0)
   })
   it("Tinggi (2.5 m or more) is red", () => {
     const { container } = show({ ...lampuuk, height: 2.8, category: "Tinggi" })
     expect(container.querySelector('[data-tone="siaga"]')!.textContent).toContain("Berbahaya untuk perahu nelayan")
+  })
+})
+
+describe("Peringatan gelombang tinggi BMKG card (7 Dec 2026)", () => {
+  const ulee: WaveInfo = { area: "P.A.04", areaName: "Perairan Sabang Banda Aceh", height: 0.8, category: "Rendah", slotTime: null, issued: null,
+    warning: { category: "Sedang", validFrom: Date.UTC(2026, 11, 7, 0), validUntil: Date.UTC(2026, 11, 10, 0), synoptic: "Terpantau gelombang Rossby." },
+    warningPeriod: { validFrom: Date.UTC(2026, 11, 7, 0), validUntil: Date.UTC(2026, 11, 10, 0), synoptic: "Terpantau gelombang Rossby." } }
+  it("Ulee Lheue: warning Sedang with BMKG's period, range, synoptic text, advice and detail link", () => {
+    const { container } = render(<WaveWarningCard waves={ulee} />)
+    expect(screen.getByText("Peringatan Gelombang Sedang di Perairan Sabang Banda Aceh")).toBeTruthy()
+    expect(container.textContent).toContain("7 Des 07.00 WIB")
+    expect(container.textContent).toContain("10 Des 07.00 WIB")
+    expect(container.textContent).toContain("1,25–2,5 m (Sedang)")
+    expect(container.textContent).toContain("Terpantau gelombang Rossby.")
+    expect(container.textContent).toContain(WAVE_ADVICE.Sedang)
+    expect(screen.getByRole("link", { name: /Lihat Detail/ }).getAttribute("href")).toBe("https://www.bmkg.go.id/cuaca/maritim/P.A.04")
+  })
+  it("Lampuuk: not on BMKG's list, one line that says so with the period", () => {
+    const { container } = render(<WaveWarningCard waves={{ ...ulee, area: "P.A.05", areaName: "Perairan Aceh Besar - Meulaboh", warning: null }} />)
+    expect(container.textContent).toContain("Tidak ada peringatan gelombang tinggi untuk Perairan Aceh Besar - Meulaboh")
+    expect(container.textContent).toContain("sampai 10 Des 07.00 WIB")
   })
 })

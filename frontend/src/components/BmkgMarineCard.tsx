@@ -103,30 +103,21 @@ const rank = (c?: string | null) => (c ? WAVE_RANK.indexOf(c) : -1)
 
 /**
  * Sedang (1,25–2,5 m) is already risky for fishing boats in BMKG's own advice (boats: waves above
- * 1,25 m); Tinggi (2,5 m) and above is dangerous. Takes the higher of the forecast slot and BMKG's
- * high-wave warning for the sea area.
+ * 1,25 m); Tinggi (2,5 m) and above is dangerous. From the current forecast slot only: BMKG's
+ * high-wave warning has its own card below ("Peringatan gelombang tinggi BMKG").
  */
 export function waveTone(w: WaveInfo | null): Tone {
   if (!w) return "normal"
-  const r = Math.max(rank(w.category), rank(w.warning?.category))
+  const r = rank(w.category)
   if (r >= rank("Tinggi") || (w.height ?? 0) >= 2.5) return "siaga"
   if (r >= rank("Sedang") || (w.height ?? 0) >= 1.25) return "waspada"
   return "normal"
 }
 
-const wibDayTime = (t: number) => {
-  const tz = { timeZone: "Asia/Jakarta" } as const
-  const day = new Intl.DateTimeFormat("id-ID", { ...tz, day: "numeric", month: "short" }).format(t)
-  const time = new Intl.DateTimeFormat("id-ID", { ...tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(t).replace(":", ".")
-  return `${day} ${time} WIB`
-}
-
-/** Full-width box under the four others: height and category now, the sea area, BMKG's high-wave warning. */
+/** Full-width box under the four others: height and category now and the sea area. */
 function WaveStat({ waves, tone }: { waves: WaveInfo; tone: Tone }) {
   const value = waves.height != null ? `${waves.height} m${waves.category ? ` · ${waves.category}` : ""}` : waves.category ?? "-"
-  const note = waves.warning
-    ? `Peringatan gelombang ${waves.warning.category}${waves.warning.validUntil ? ` s.d. ${wibDayTime(waves.warning.validUntil)}` : ""}`
-    : tone === "siaga" ? "Berbahaya untuk perahu nelayan" : tone === "waspada" ? "Berisiko untuk perahu nelayan" : undefined
+  const note = tone === "siaga" ? "Berbahaya untuk perahu nelayan" : tone === "waspada" ? "Berisiko untuk perahu nelayan" : undefined
   return (
     <div className="col-span-2">
       <Stat Icon={Waves} label="Gelombang" value={value} sub={waves.areaName} note={note} tone={tone} />

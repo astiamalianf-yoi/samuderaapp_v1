@@ -14,7 +14,7 @@ const perairan = {
 	],
 };
 const ww = { regions: {
-	Aceh: { valid_from: "2026-12-07T07:00", valid_until: "2026-12-10T07:00", time_zone: "WIB",
+	Aceh: { valid_from: "2026-12-07T07:00", valid_until: "2026-12-10T07:00", time_zone: "WIB", synoptic: { id: "Terpantau gelombang Rossby." },
 		warning: { sedang: [{ code: "P.A.04" }], tinggi: [], sangat_tinggi: [], ekstrem: [] } },
 } };
 
@@ -27,8 +27,9 @@ describe("BMKG waves for the Prakiraan card (7 Dec 2026)", () => {
 	test("Lampuuk (P.A.05): 1.1 m Rendah, not on the high-wave warning", () => {
 		const w = waveInfo("P.A.05", perairan, ww, Date.UTC(2026, 11, 7, 7, 13));
 		expect(w).toMatchObject({ areaName: "Perairan Aceh Besar - Meulaboh", height: 1.1, category: "Rendah", warning: null });
+		expect(w.warningPeriod).toEqual({ validFrom: Date.UTC(2026, 11, 7, 0), validUntil: Date.UTC(2026, 11, 10, 0), synoptic: "Terpantau gelombang Rossby." });
 	});
 	test("Ulee Lheue (P.A.04): high-wave warning Sedang until 10 Dec 07.00 WIB", () => {
-		expect(warningFor(ww, "P.A.04")).toEqual({ category: "Sedang", validFrom: Date.UTC(2026, 11, 7, 0), validUntil: Date.UTC(2026, 11, 10, 0) });
+		expect(warningFor(ww, "P.A.04")).toEqual({ category: "Sedang", validFrom: Date.UTC(2026, 11, 7, 0), validUntil: Date.UTC(2026, 11, 10, 0), synoptic: "Terpantau gelombang Rossby." });
 	});
 });
