@@ -1,4 +1,5 @@
-import { AlertTriangle, ArrowRight, CheckCircle2, Waves } from "lucide-react"
+import { AlertTriangle, ArrowRight, Waves } from "lucide-react"
+import { NoWarningBlock } from "./NoWarningBlock"
 import type { WaveInfo } from "../services/reportService"
 
 /**
@@ -58,15 +59,8 @@ export function WaveWarningCard({ waves }: { waves: WaveInfo | null }) {
   if (!w) {
     const until = waves.warningPeriod?.validUntil
     return (
-      <article className="bg-white rounded-xl shadow-md p-4 ring-2 ring-emerald-500" aria-label="Tidak ada peringatan gelombang tinggi">
-        <div className="flex items-start gap-3">
-          <CheckCircle2 className="w-9 h-9 text-emerald-600 shrink-0" aria-hidden />
-          <div>
-            <p className="font-semibold">Tidak ada peringatan gelombang tinggi untuk {waves.areaName}</p>
-            {until && <p className="text-sm text-gray-600">Peringatan BMKG berlaku sampai {dayTime(until)}</p>}
-          </div>
-        </div>
-      </article>
+      <NoWarningBlock text={`Tidak ada peringatan gelombang tinggi dari BMKG untuk ${waves.areaName} saat ini.`}
+        note={until ? `Peringatan BMKG berlaku sampai ${dayTime(until)}` : undefined} />
     )
   }
   const synoptic = w.synoptic ?? ""

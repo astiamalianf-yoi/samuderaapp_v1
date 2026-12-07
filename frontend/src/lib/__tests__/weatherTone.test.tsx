@@ -131,7 +131,7 @@ describe("Peringatan gelombang tinggi BMKG card (7 Dec 2026)", () => {
   })
   it("Lampuuk: not on BMKG's list, one line that says so with the period", () => {
     const { container } = render(<WaveWarningCard waves={{ ...ulee, area: "P.A.05", areaName: "Perairan Aceh Besar - Meulaboh", warning: null }} />)
-    expect(container.textContent).toContain("Tidak ada peringatan gelombang tinggi untuk Perairan Aceh Besar - Meulaboh")
+    expect(container.textContent).toContain("Tidak ada peringatan gelombang tinggi dari BMKG untuk Perairan Aceh Besar - Meulaboh saat ini.")
     expect(container.textContent).toContain("sampai 10 Des 07.00 WIB")
   })
 })

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import WeatherAlertCard from "./WeatherAlertCard"
 import WeatherAlertSkeleton from "./WeatherAlertSkeleton"
+import { NoWarningBlock } from "./NoWarningBlock"
 import { useWeatherAlerts } from "../hooks/useWeatherAlerts"
 import type { BeachLocation } from "../types/api"
 
@@ -57,11 +58,9 @@ export function WeatherAlertList({ selectedBeach, disableFilter = false, state, 
 
   if (alerts.length === 0) {
     return (
-      <p className="text-sm text-gray-500">
-        {onlyThisBeach && beachLabel
-          ? `Tidak ada peringatan cuaca dari BMKG untuk ${beachLabel} saat ini.`
-          : "Tidak ada peringatan cuaca aktif dari BMKG saat ini."}
-      </p>
+      <NoWarningBlock text={onlyThisBeach && beachLabel
+        ? `Tidak ada peringatan cuaca dari BMKG untuk ${beachLabel} saat ini.`
+        : "Tidak ada peringatan cuaca aktif dari BMKG saat ini."} />
     )
   }
 
