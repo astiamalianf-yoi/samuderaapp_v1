@@ -106,6 +106,13 @@
       "when": 1796301000000,
       "tag": "0014_bmkg_log_list",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1796623200000,
+      "tag": "0015_bmkg_log_list_built",
+      "breakpoints": true
     }
   ]
 }

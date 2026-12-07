@@ -248,5 +248,7 @@ export const bmkgWarningLog = sqliteTable("bmkg_warning_log", {
 	areas: text("areas"),
 	beaches: text("beaches"),
 	url: text("url"),
+	/** BMKG's own time the list was last built (RSS lastBuildDate) when the warning was first seen. */
+	listBuiltAt: text("list_built_at"),
 	createdAt: text("created_at").default(sql`(datetime('now'))`).notNull(),
 });

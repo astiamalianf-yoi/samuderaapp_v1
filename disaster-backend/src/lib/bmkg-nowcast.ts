@@ -235,6 +235,10 @@ export async function fetchNowcastByBeach(now = Date.now()): Promise<NowcastByBe
 		Object.defineProperty(out, "incomplete", { value: true, enumerable: false });
 		return out;
 	}
+	// When BMKG last rebuilt its list (lastBuildDate, UTC): BMKG's own record of when a new warning
+	// went public, for measuring the delay between issue (pubDate) and publication (7 Dec 2026).
+	const built = Date.parse(tag(tag(rss, "channel") || rss, "lastBuildDate"));
+	const listBuiltAt = Number.isFinite(built) ? built : null;
 	const items = parseRssItems(rss).filter((i) => PROVINCE_KEYWORDS.some((k) => i.title.toLowerCase().includes(k)));
 	for (const item of items.slice(0, 15)) {
 		// A file once read does not change: kept, so checking every 2 minutes does not fetch it again.
@@ -258,7 +262,7 @@ export async function fetchNowcastByBeach(now = Date.now()): Promise<NowcastByBe
 			}
 		}
 		// Kept for explaining a late warning afterwards (3 Dec 2026), also when it names no field beach.
-		logBmkgFirstSeen({ ...cap, sent: tag(xml ?? "", "sent") || item.pubDate || null, beaches: matched, url: item.link, source: fromList ? "list" : "cap" });
+		logBmkgFirstSeen({ ...cap, sent: tag(xml ?? "", "sent") || item.pubDate || null, beaches: matched, url: item.link, source: fromList ? "list" : "cap", listBuiltAt });
 	}
 	trimCapCache();
 	return out;

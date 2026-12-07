@@ -8,7 +8,7 @@ const seen = new Set<string>();
 /** First time a BMKG warning is read: once per warning id (also after a restart, via the unique index). */
 export function logBmkgFirstSeen(w: {
 	id: string; event?: string; sent?: string | null; effective?: number | null; expires?: number | null;
-	areaDescs?: string[]; beaches: string[]; url?: string | null; source?: "cap" | "list";
+	areaDescs?: string[]; beaches: string[]; url?: string | null; source?: "cap" | "list"; listBuiltAt?: number | null;
 }): void {
 	const key = `${w.source ?? "cap"}:${w.id}`;
 	if (seen.has(key)) return;
@@ -17,9 +17,9 @@ export function logBmkgFirstSeen(w: {
 		getDb().insert(bmkgWarningLog).values({
 			kind: w.source === "list" ? "first_seen_list" : "first_seen", capId: w.id, event: w.event ?? null, sentAt: w.sent || null,
 			effectiveAt: iso(w.effective), expiresAt: iso(w.expires),
-			areas: (w.areaDescs ?? []).join("; ").slice(0, 2000), beaches: JSON.stringify(w.beaches), url: w.url ?? null,
+			areas: (w.areaDescs ?? []).join("; ").slice(0, 2000), beaches: JSON.stringify(w.beaches), url: w.url ?? null, listBuiltAt: iso(w.listBuiltAt),
 		}).onConflictDoNothing().run();
-		console.log(`[bmkg-log] first seen ${w.id} (${w.event ?? ""}) effective ${iso(w.effective)} -> ${w.beaches.join(",") || "no field beach"}${w.source === "list" ? " (from BMKG's list; file not online yet)" : ""}`);
+		console.log(`[bmkg-log] first seen ${w.id} (${w.event ?? ""}) effective ${iso(w.effective)} -> ${w.beaches.join(",") || "no field beach"}${w.listBuiltAt ? `, BMKG list built ${iso(w.listBuiltAt)}` : ""}${w.source === "list" ? " (from BMKG's list; file not online yet)" : ""}`);
 	} catch (err) {
 		console.warn("[bmkg-log] not logged:", err);
 	}

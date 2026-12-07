@@ -41,4 +41,10 @@ describe("BMKG check log (3 Dec 2026)", () => {
 		L.logBmkgFirstSeen({ id: "g-3", beaches: ["pantai_lhoknga"], source: "cap" });
 		expect(rows().map((r) => r.kind)).toEqual(["first_seen_list", "first_seen"]);
 	});
+	test("BMKG's list build time is kept with the first sighting (7 Dec 2026)", () => {
+		sqlite.run("delete from bmkg_warning_log"); L.resetBmkgLogState();
+		L.logBmkgFirstSeen({ id: "cap-9", beaches: ["pantai_lhoknga"], source: "list", listBuiltAt: Date.parse("2026-12-07T06:19:00Z") });
+		const r = sqlite.query("select list_built_at from bmkg_warning_log").get() as { list_built_at: string };
+		expect(r.list_built_at).toBe("2026-12-07T06:19:00.000Z");
+	});
 });
