@@ -72,7 +72,7 @@ export function HomePage() {
         {/* BMKG's high-wave warning for this beach's sea area (display only, 7 Dec 2026). */}
         <section className="space-y-3">
           <h2 className="text-xl font-extrabold">Peringatan gelombang tinggi BMKG · {beachLabel}</h2>
-          <WaveWarningCard waves={waves} />
+          <WaveWarningCard waves={waves} beach={beach} />
         </section>
 
       </div>

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom"
 import { AlertTriangle, ArrowRight, Waves } from "lucide-react"
 import { NoWarningBlock } from "./NoWarningBlock"
 import type { WaveInfo } from "../services/reportService"
@@ -50,9 +51,9 @@ export const dayTime = (t: number) => {
   return `${day} ${time} WIB`
 }
 const longDate = (t: number) => new Intl.DateTimeFormat("id-ID", { ...tz, day: "2-digit", month: "long", year: "numeric" }).format(t)
-const detailUrl = (area: string) => `https://www.bmkg.go.id/cuaca/maritim/${encodeURIComponent(area)}`
 
-export function WaveWarningCard({ waves }: { waves: WaveInfo | null }) {
+/** "Lihat Detail" opens SAMUDRA's own detail page (/gelombang/:beach), not BMKG's website (7 Dec 2026). */
+export function WaveWarningCard({ waves, beach }: { waves: WaveInfo | null; beach: string }) {
   if (!waves) {
     return <p className="text-base text-gray-600">Data gelombang BMKG sedang dimuat atau belum tersedia.</p>
   }
@@ -110,10 +111,10 @@ export function WaveWarningCard({ waves }: { waves: WaveInfo | null }) {
       </div>
 
       <div className="mt-3 text-right">
-        <a href={detailUrl(waves.area)} target="_blank" rel="noopener noreferrer"
+        <Link to={`/gelombang/${encodeURIComponent(beach)}`}
           className="inline-flex items-center gap-2 font-semibold text-primary min-h-11">
           Lihat Detail <span className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center"><ArrowRight className="w-4 h-4" aria-hidden /></span>
-        </a>
+        </Link>
       </div>
     </article>
   )

@@ -34,6 +34,7 @@ export type WaveInfo = {
 	category: string | null; // BMKG wave_cat of that slot
 	slotTime: number | null; // ms, start of that slot
 	issued: number | null; // ms, when BMKG issued the forecast
+	station: string | null; // BMKG station that issued it (detail page credit)
 	warning: { category: string; validFrom: number | null; validUntil: number | null; synoptic: string | null } | null; // high-wave warning
 	/** Every forecast slot (hourly on day 1, then every 3 hours), for the "Per jam" page. */
 	slots: { time: number; height: number | null; category: string | null }[];
@@ -107,6 +108,7 @@ export function waveInfo(area: string, p: Perairan | null, ww: WaveWarning | nul
 		category: slot?.wave_cat ?? null,
 		slotTime: utcTime(slot?.time),
 		issued: utcTime(p?.issued ?? null),
+		station: typeof p?.nama_stasiun === "string" ? p.nama_stasiun : null,
 		warning: warningFor(ww, area),
 		slots: p ? sortedSlots(p).map(({ s, t }) => ({ time: t, height: typeof s.wave_height === "number" ? s.wave_height : null, category: s.wave_cat ?? null })) : [],
 		warningPeriod: periodFor(ww, area),

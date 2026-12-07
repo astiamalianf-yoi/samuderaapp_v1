@@ -2,6 +2,7 @@ import { useUsageLog } from "./lib/engagement"
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
 import { HomePage } from "./pages/HomePage"
 import { ForecastPage } from "./pages/ForecastPage"
+import { WaveDetailPage } from "./pages/WaveDetailPage"
 import { AlertDetailPage } from "./pages/AlertDetailPage"
 import { ReportPage } from "./pages/ReportPage"
 import { MapPage } from "./pages/MapPage"
@@ -58,6 +59,7 @@ export default function App() {
         <Route path="/profil/ubah" element={<ProfileEditPage />} />
         <Route path="/alerts/:id" element={<AlertDetailPage />} />
         <Route path="/forecast" element={<ForecastPage />} />
+        <Route path="/gelombang/:beach" element={<WaveDetailPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <PWABadge />

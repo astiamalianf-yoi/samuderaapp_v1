@@ -120,17 +120,17 @@ describe("Peringatan gelombang tinggi BMKG card (7 Dec 2026)", () => {
     warning: { category: "Sedang", validFrom: Date.UTC(2026, 11, 7, 0), validUntil: Date.UTC(2026, 11, 10, 0), synoptic: "Terpantau gelombang Rossby." },
     warningPeriod: { validFrom: Date.UTC(2026, 11, 7, 0), validUntil: Date.UTC(2026, 11, 10, 0), synoptic: "Terpantau gelombang Rossby." } }
   it("Ulee Lheue: warning Sedang with BMKG's period, range, synoptic text, advice and detail link", () => {
-    const { container } = render(<WaveWarningCard waves={ulee} />)
+    const { container } = render(<MemoryRouter><WaveWarningCard waves={ulee} beach="pantai_ulee_lheue" /></MemoryRouter>)
     expect(screen.getByText("Peringatan Gelombang Sedang di Perairan Sabang Banda Aceh")).toBeTruthy()
     expect(container.textContent).toContain("7 Des 07.00 WIB")
     expect(container.textContent).toContain("10 Des 07.00 WIB")
     expect(container.textContent).toContain("1,25–2,5 m (Sedang)")
     expect(container.textContent).toContain("Terpantau gelombang Rossby.")
     expect(container.textContent).toContain(WAVE_ADVICE.Sedang)
-    expect(screen.getByRole("link", { name: /Lihat Detail/ }).getAttribute("href")).toBe("https://www.bmkg.go.id/cuaca/maritim/P.A.04")
+    expect(screen.getByRole("link", { name: /Lihat Detail/ }).getAttribute("href")).toBe("/gelombang/pantai_ulee_lheue")
   })
   it("Lampuuk: not on BMKG's list, one line that says so with the period", () => {
-    const { container } = render(<WaveWarningCard waves={{ ...ulee, area: "P.A.05", areaName: "Perairan Aceh Besar - Meulaboh", warning: null }} />)
+    const { container } = render(<MemoryRouter><WaveWarningCard waves={{ ...ulee, area: "P.A.05", areaName: "Perairan Aceh Besar - Meulaboh", warning: null }} beach="pantai_lampuuk" /></MemoryRouter>)
     expect(container.textContent).toContain("Tidak ada peringatan gelombang tinggi dari BMKG untuk Perairan Aceh Besar - Meulaboh saat ini.")
     expect(container.textContent).toContain("sampai 10 Des 07.00 WIB")
   })
@@ -153,5 +153,26 @@ describe("Per jam: wave height per forecast slot (7 Dec 2026)", () => {
     expect(waveChipClass("Rendah", 0.8)).toContain("sky")
     expect(waveChipClass("Sedang", 1.4)).toContain("orange")
     expect(waveChipClass("Tinggi", 2.7)).toContain("red")
+  })
+})
+
+describe("Gelombang detail page inside SAMUDRA (7 Dec 2026)", () => {
+  it("shows BMKG's warning for Ulee Lheue without leaving the app", async () => {
+    const { WaveDetailPage } = await import("../../pages/WaveDetailPage")
+    const { Routes, Route } = await import("react-router-dom")
+    const svc = (await import("../../services/reportService")).reportService
+    const now = Date.now()
+    svc.getWaves = async () => ({ area: "P.A.04", areaName: "Perairan Sabang Banda Aceh", height: 0.8, category: "Rendah", slotTime: null,
+      issued: Date.UTC(2026, 11, 5, 12), station: "STASIUN METEOROLOGI KELAS I SULTAN ISKANDAR MUDA BANDA ACEH",
+      warning: { category: "Sedang", validFrom: Date.UTC(2026, 11, 7, 0), validUntil: Date.UTC(2026, 11, 10, 0), synoptic: "Terpantau gelombang Rossby." },
+      warningPeriod: null, slots: [{ time: now - 600_000, height: 0.8, category: "Rendah" }, { time: now + 3 * 3600_000, height: 1.3, category: "Sedang" }] })
+    render(<MemoryRouter initialEntries={["/gelombang/pantai_ulee_lheue"]}><Routes><Route path="/gelombang/:beach" element={<WaveDetailPage />} /></Routes></MemoryRouter>)
+    expect(await screen.findByText("Peringatan Gelombang Tinggi")).toBeTruthy()
+    expect(screen.getByText(/Gelombang Sedang · 1,25–2,5 m/)).toBeTruthy()
+    expect(screen.getByText("10 Des 07.00 WIB")).toBeTruthy()
+    expect(screen.getByText("Terpantau gelombang Rossby.")).toBeTruthy()
+    expect(screen.getByText(WAVE_ADVICE.Sedang)).toBeTruthy()
+    expect(screen.getByText(/SULTAN ISKANDAR MUDA/)).toBeTruthy()
+    expect(document.querySelector('a[href^="https://www.bmkg.go.id"]')).toBeNull()
   })
 })

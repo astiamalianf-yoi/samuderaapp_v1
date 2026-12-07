@@ -12,6 +12,7 @@ export interface WaveInfo {
   category: string | null;
   slotTime: number | null;
   issued: number | null;
+  station?: string | null;
   warning: { category: string; validFrom: number | null; validUntil: number | null; synoptic: string | null } | null;
   warningPeriod: { validFrom: number | null; validUntil: number | null; synoptic: string | null } | null;
   /** Every forecast slot (hourly on day 1, then every 3 hours). */
