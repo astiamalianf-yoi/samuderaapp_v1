@@ -149,7 +149,7 @@ try {
 }
 
 import { registerRoute, NavigationRoute } from 'workbox-routing';
-import { CacheFirst, NetworkFirst, StaleWhileRevalidate, NetworkOnly } from 'workbox-strategies';
+import { CacheFirst, NetworkFirst, NetworkOnly } from 'workbox-strategies';
 import { CacheableResponsePlugin } from 'workbox-cacheable-response';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { BackgroundSyncPlugin } from 'workbox-background-sync';
@@ -168,10 +168,14 @@ registerRoute(
   })
 );
 
-// Cache BMKG APIs (Forecast and RSS) - StaleWhileRevalidate
+// BMKG warnings (RSS + CAP through /bmkg) and forecast - NetworkFirst (7 Dec 2026). It was
+// StaleWhileRevalidate: a reload showed the cached copy (up to 6 h old) and the new one only on the
+// next request (e.g. after switching beach), so a new warning could be missed. Now the network is
+// asked first; the cached copy is used only without signal (or after 6 s).
 registerRoute(
   ({ url }) => url.href.includes('api.bmkg.go.id') || url.href.includes('data.bmkg.go.id') || url.pathname.startsWith('/bmkg'),
-  new StaleWhileRevalidate({
+  new NetworkFirst({
+    networkTimeoutSeconds: 6,
     cacheName: 'bmkg-api-cache',
     plugins: [
       new ExpirationPlugin({
@@ -182,10 +186,11 @@ registerRoute(
   })
 );
 
-// Cache Backend API (History, Alerts) - NetworkFirst
+// Cache Backend API (History, Alerts) - NetworkFirst; cached copy only without signal (or after 6 s)
 registerRoute(
   ({ url }) => url.host === API_HOST && url.pathname.startsWith('/api') && !url.pathname.startsWith('/api/report'),
   new NetworkFirst({
+    networkTimeoutSeconds: 6,
     cacheName: 'backend-api-cache',
     plugins: [
       new ExpirationPlugin({
