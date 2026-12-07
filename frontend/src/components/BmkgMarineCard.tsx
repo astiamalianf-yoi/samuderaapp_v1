@@ -91,22 +91,27 @@ export function BmkgMarineCard({ data, alerts = [], beachLabel, waves = null }: 
       {data.slotTime != null && (
         <p className="mt-2 text-sm text-gray-600">Prakiraan untuk {dayTime(data.slotTime)}</p>
       )}
+      {/* Rows (7 Dec 2026): Cuaca across; then what matters at sea, Angin di laut and Gelombang; then Suhu and Lembap. */}
       <div className="mt-3 grid grid-cols-2 gap-2">
-        {official ? (
-          // While an official warning covers the beach, show only the warning: the routine forecast was made
-          // earlier and can contradict it (e.g. "Hujan Ringan" under a heavy-rain warning), 14 Nov 2026.
-          <Stat Icon={weatherIcon(official.condition)} label="Cuaca" value={official.condition} tone="siaga"
-            note={`Berlaku s.d. ${official.end}`} />
-        ) : (
-          <Stat Icon={weatherIcon(data.weather)} label="Cuaca" value={data.weather || "-"} tone={wTone}
-            note={wTone !== "normal" ? "Cuaca buruk" : undefined} />
-        )}
-        <Stat Icon={Wind} label={sea ? "Angin di laut" : "Angin"} value={`${windKmh} km/jam`} tone={aTone}
-          sub={sea ?? `${knots} knot${direction ? ` · Arah: ${direction}` : ""}`}
-          note={aTone === "siaga" ? "Sangat kencang" : aTone === "waspada" ? "Kencang" : undefined} />
+        <div className="col-span-2">
+          {official ? (
+            // While an official warning covers the beach, show only the warning: the routine forecast was made
+            // earlier and can contradict it (e.g. "Hujan Ringan" under a heavy-rain warning), 14 Nov 2026.
+            <Stat Icon={weatherIcon(official.condition)} label="Cuaca" value={official.condition} tone="siaga"
+              note={`Berlaku s.d. ${official.end}`} />
+          ) : (
+            <Stat Icon={weatherIcon(data.weather)} label="Cuaca" value={data.weather || "-"} tone={wTone}
+              note={wTone !== "normal" ? "Cuaca buruk" : undefined} />
+          )}
+        </div>
+        <div className={seaNow ? "" : "col-span-2"}>
+          <Stat Icon={Wind} label={sea ? "Angin di laut" : "Angin"} value={`${windKmh} km/jam`} tone={aTone}
+            sub={sea ?? `${knots} knot${direction ? ` · Arah: ${direction}` : ""}`}
+            note={aTone === "siaga" ? "Sangat kencang" : aTone === "waspada" ? "Kencang" : undefined} />
+        </div>
+        {seaNow && <WaveStat waves={seaNow} tone={gTone} />}
         <Stat Icon={Thermometer} label="Suhu" value={`${data.temperature}°C`} tone="normal" />
         <Stat Icon={Droplets} label="Lembap" value={data.humidity != null ? `${data.humidity}%` : "-"} tone="normal" />
-        {seaNow && <WaveStat waves={seaNow} tone={gTone} />}
       </div>
     </section>
   )
@@ -128,14 +133,12 @@ export function waveTone(w: WaveInfo | null): Tone {
   return "normal"
 }
 
-/** Full-width box under the four others: height and category now and the sea area. */
+/** Gelombang box, next to Angin di laut: height and category and the sea area. */
 function WaveStat({ waves, tone }: { waves: WaveInfo; tone: Tone }) {
   const value = waves.height != null ? `${waves.height} m${waves.category ? ` · ${waves.category}` : ""}` : waves.category ?? "-"
   const note = tone === "siaga" ? "Berbahaya untuk perahu nelayan" : tone === "waspada" ? "Berisiko untuk perahu nelayan" : undefined
   return (
-    <div className="col-span-2">
-      <Stat Icon={Waves} label="Gelombang" value={value} sub={waves.areaName} note={note} tone={tone} />
-    </div>
+    <Stat Icon={Waves} label="Gelombang" value={value} sub={waves.areaName} note={note} tone={tone} />
   )
 }
 
@@ -151,7 +154,7 @@ function Stat({ Icon, label, value, sub, note, tone }: {
   Icon: typeof Wind; label: string; value: string; sub?: string; note?: string; tone: Tone
 }) {
   return (
-    <div className={`rounded-xl border-2 p-3 ${TONE_BOX[tone]}`} data-tone={tone} aria-label={`${label}: ${value}${note ? `, ${note}` : ""}`}>
+    <div className={`h-full rounded-xl border-2 p-3 ${TONE_BOX[tone]}`} data-tone={tone} aria-label={`${label}: ${value}${note ? `, ${note}` : ""}`}>
       <div className="flex items-center gap-2">
         <Icon className={`w-7 h-7 ${TONE_ICON[tone]}`} aria-hidden />
         <p className="text-base text-gray-700">{label}</p>

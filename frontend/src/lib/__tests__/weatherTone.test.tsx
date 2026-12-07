@@ -211,3 +211,13 @@ describe("Prakiraan card tallies with Per jam (7 Dec 2026)", () => {
     expect(screen.getByText("3 knot · hembusan 11 knot · dari Timur Laut")).toBeTruthy() // same as the 16.00 row
   })
 })
+
+describe("Prakiraan card order (7 Dec 2026)", () => {
+  it("Cuaca, then Angin di laut and Gelombang, then Suhu and Lembap", () => {
+    const waves: WaveInfo = { area: "P.A.05", areaName: "Perairan Aceh Besar - Meulaboh", height: 0.9, category: "Rendah", slotTime: null, issued: null,
+      windKt: 3, gustKt: 11, windFrom: "Timur Laut", warning: null, warningPeriod: null }
+    const { container } = render(<MemoryRouter><BmkgMarineCard data={base} waves={waves} /></MemoryRouter>)
+    const labels = [...container.querySelectorAll("[data-tone]")].map((e) => e.getAttribute("aria-label")!.split(":")[0])
+    expect(labels).toEqual(["Cuaca", "Angin di laut", "Gelombang", "Suhu", "Lembap"])
+  })
+})
