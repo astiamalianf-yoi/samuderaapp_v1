@@ -24,14 +24,15 @@ export const WAVE_ADVICE: Record<string, string> = {
 
 /**
  * Wave slot in force at a time (BMKG's sea-area forecast: hourly on day 1, then every 3 hours).
- * Null before the first slot or more than 3 hours after the last one.
+ * Null before the first slot or after the last one: BMKG's forecast ends there (valid_to), so a later
+ * hour gets no wave value (7 Dec 2026: the 07.00 value was shown at 08.00 on the last day).
  */
 export function waveAt(slots: WaveInfo["slots"], t: number) {
   let cur: NonNullable<WaveInfo["slots"]>[number] | null = null
   for (const s of slots ?? []) if (s.time <= t) cur = s
   if (!cur) return null
   const last = slots![slots!.length - 1]!
-  return cur === last && t - last.time > 3 * 3600_000 ? null : cur
+  return t > last.time ? null : cur
 }
 
 /** Chip colour by BMKG category: Sedang orange, Tinggi and above red (as the Gelombang box). */

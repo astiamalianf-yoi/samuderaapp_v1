@@ -143,11 +143,11 @@ describe("Per jam: wave height per forecast slot (7 Dec 2026)", () => {
   ]
   it("takes the BMKG slot in force at that hour", () => {
     expect(waveAt(slots, Date.UTC(2026, 11, 7, 7))?.height).toBe(0.8) // 14.00 WIB
-    expect(waveAt(slots, Date.UTC(2026, 11, 7, 10))?.category).toBe("Sedang")
   })
-  it("nothing before the first slot or long after the last", () => {
+  it("nothing before the first slot or after the last (end of BMKG's forecast)", () => {
     expect(waveAt(slots, Date.UTC(2026, 11, 7, 5))).toBeNull()
-    expect(waveAt(slots, Date.UTC(2026, 11, 7, 13))).toBeNull()
+    expect(waveAt(slots, Date.UTC(2026, 11, 7, 9))?.height).toBe(1.4) // the last slot itself
+    expect(waveAt(slots, Date.UTC(2026, 11, 7, 10))).toBeNull() // one hour later
   })
   it("chip colours: Rendah blue, Sedang orange, Tinggi red", () => {
     expect(waveChipClass("Rendah", 0.8)).toContain("sky")
