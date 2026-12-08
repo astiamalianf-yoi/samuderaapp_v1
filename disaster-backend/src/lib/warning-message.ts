@@ -265,7 +265,7 @@ export function buildWarningMessage(p: WarningMessageInput): string[][] {
 	// The highest BMKG source of each hazard (a warning before a forecast at the same level; the village
 	// forecast before the sea forecast, as the card has always shown).
 	const ORDER: Src[] = ["nowcast", "wwarn", "land", "weather", "sea", "wfc"];
-	const top = (hz: number) => items.filter((i) => i.hazard === hz).sort((a, b) => b.level - a.level || ORDER.indexOf(a.src) - ORDER.indexOf(b.src))[0] ?? null;
+	const top = (hz: number): Item | null => items.filter((i) => i.hazard === hz).sort((a, b) => b.level - a.level || ORDER.indexOf(a.src) - ORDER.indexOf(b.src))[0] ?? null;
 	let bmkgAngin = top(0);
 	let hujan = top(2);
 	// With fishermen's signs, a WASPADA village forecast (wind or bad weather) goes with their sign
