@@ -114,6 +114,12 @@ export async function handleHelp(text: string, sender?: string, chatId?: string)
 	if (!beach) return "🆘 Di pantai mana, Bang? Contoh: *!tolong angin kencang di lampuuk*\nDarurat: Basarnas *115* atau *112*.";
 	const beachName = BEACH_DISPLAY[beach] ?? beach;
 	const type = (parsed.types[0] ?? null) as Parameters<typeof formatHelpMessage>[0]["type"];
+	const phone = normalizePhone(sender);
+	const key = `incident:help:wa:${phone ? phoneHash(phone) : chatId ?? "unknown"}`;
+	// Asked again within 10 minutes: not sent again and not saved again (one kejadian; UAT 6.4/8.4, 8 Dec 2026).
+	if (await redis.exists(key).catch(() => 0)) {
+		return `🆘 Permintaan bantuan Anda sudah dikirim ke grup ${beachName} beberapa menit lalu.\nDarurat: Basarnas *115* atau *112*.`;
+	}
 	if (fisherman) {
 		for (const t of parsed.types) saveIncident({ fishermanId: fisherman.id, beach, type: t, channel: "WHATSAPP", needHelp: true });
 		if (parsed.types.length) void recordClass(fisherman, "incident");
@@ -123,8 +129,6 @@ export async function handleHelp(text: string, sender?: string, chatId?: string)
 	if (groupsForBeach(beach).length === 0) {
 		return `🆘 ${beachName} belum punya grup WhatsApp SAMUDRA, jadi pesan bantuan tidak bisa dikirim ke nelayan lain.\nDarurat: telepon Basarnas *115* atau *112* sekarang.`;
 	}
-	const phone = normalizePhone(sender);
-	const key = `incident:help:wa:${phone ? phoneHash(phone) : chatId ?? "unknown"}`;
 	const fresh = await redis.set(key, "1", { NX: true, EX: HELP_COOLDOWN_SECONDS }).catch(() => "OK");
 	if (fresh !== "OK") {
 		return `🆘 Permintaan bantuan Anda sudah dikirim ke grup ${beachName} beberapa menit lalu.\nDarurat: Basarnas *115* atau *112*.`;

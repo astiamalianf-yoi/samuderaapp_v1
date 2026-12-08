@@ -231,9 +231,12 @@ export async function setActiveWarning(
 	reporters?: string[],
 ): Promise<void> {
 	const key = `${WARNING_PREFIX}:${beachLocation}`;
+	// A warning that is still active keeps its start ("Mulai") when a new sign or a higher level
+	// is added; only its end moves (UAT 2.6/8.7, 8 Dec 2026).
+	const current = await getActiveWarning(beachLocation).catch(() => null);
 	const warning: ActiveWarning = {
 		codes,
-		triggeredAt: Date.now(),
+		triggeredAt: current?.triggeredAt ?? Date.now(),
 		alertId,
 		expiresAt: Date.now() + ttlSeconds * 1000,
 		ownExpiresAt: Date.now() + Math.min(ttlSeconds, ACTIVE_WARNING_TTL_SECONDS) * 1000,

@@ -58,6 +58,17 @@ describe("follow-up after his own sign report", () => {
 		expect(r.ok && r.pending?.beach).toBe("pantai_test_b");
 	});
 
+	test("the same sign again within 5 minutes gets no question cards of its own (UAT 2.5, 8 Dec 2026)", () => {
+		const f = fisherman();
+		const at = new Date(Date.now() - H);
+		const first = report(f, at);
+		report(f, new Date(at.getTime() + 60_000)); // same sign, same beach, 1 minute later
+		report(f, new Date(at.getTime() + 10 * 60_000)); // 10 minutes later: a new report
+		const list = R.pendingFollowups(f);
+		expect(list.length).toBe(2);
+		expect(list[0]!.reportId).toBe(first.id);
+	});
+
 	test("he may answer the second report first (Beranda ‹ 1 / 2 ›, 3 Dec 2026)", () => {
 		const f = fisherman();
 		const a = report(f, new Date(Date.now() - 3 * H), "pantai_test_c");

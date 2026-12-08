@@ -8,6 +8,10 @@ import { translateWindDirection } from "../utils/weatherUtils"
 import { useSelectedBeach, useWaves } from "../hooks/useAppState"
 import { dayTime, ktToKmh, waveAt, waveChipClass } from "../components/WaveWarningCard"
 
+/** "10.00" in WIB. */
+const wibHm = (ms: number) =>
+  new Date(ms).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false }).replace(":", ".")
+
 export function ForecastPage() {
   // Same beach as the home screen (shared selection).
   const [selectedBeach, setSelectedBeach] = useSelectedBeach()
@@ -108,13 +112,13 @@ export function ForecastPage() {
                     const time = item.local_datetime.split(" ")[1].substring(0, 5)
                     const wave = waves ? waveAt(waves.slots, Date.parse(`${item.local_datetime.replace(" ", "T")}+07:00`)) : null
                     return (
-                      <div key={item.local_datetime} className="bg-white p-4 rounded-xl border border-indigo-50 shadow-sm hover:shadow-md transition-shadow flex items-center gap-5">
-                        <div className="w-16 flex flex-col items-center justify-center border-r border-indigo-50 pr-4">
+                      <div key={item.local_datetime} className="bg-white p-4 rounded-xl border border-indigo-50 shadow-sm hover:shadow-md transition-shadow flex items-center gap-3">
+                        <div className="w-14 shrink-0 flex flex-col items-center justify-center border-r border-indigo-50 pr-3">
                           <span className="text-xl font-black text-indigo-600 tracking-tight">{time}</span>
                           <span className="text-xs font-medium text-gray-400 uppercase">WIB</span>
                         </div>
                         
-                        <div className="flex-1 flex flex-col gap-2">
+                        <div className="flex-1 min-w-0 flex flex-col gap-2">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                               <CloudSun className="w-5 h-5 text-orange-500" />
@@ -126,7 +130,7 @@ export function ForecastPage() {
                             </div>
                           </div>
                           
-                          <div className="flex items-center gap-4 text-xs font-medium text-gray-500 mt-1">
+                          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-gray-500 mt-1">
                             <div className="flex items-center gap-1.5 bg-blue-50/50 px-2 py-1 rounded-md">
                               <Droplets className="w-4 h-4 text-blue-500" />
                               <span>{item.hu}%</span>
@@ -141,7 +145,8 @@ export function ForecastPage() {
                             {wave?.height != null && (
                               <div className={`flex items-center gap-1.5 px-2 py-1 rounded-md ${waveChipClass(wave.category, wave.height)}`}>
                                 <Waves className="w-4 h-4" aria-hidden />
-                                <span>{wave.height} m{wave.category ? ` (${wave.category})` : ""}</span>
+                                {/* BMKG Maritim's own slot time, as on the high-wave warning detail page (UAT 4.33, 8 Dec 2026). */}
+                                <span>{wave.height} m{wave.category ? ` (${wave.category})` : ""} · BMKG Maritim {wibHm(wave.time)}</span>
                               </div>
                             )}
                           </div>

@@ -12,6 +12,8 @@ import { fishermanReports, incidents, reportFollowups } from "../db/schema";
  * different fisherman's incident).
  */
 export const FOLLOWUP_WINDOW_MS = 24 * 60 * 60 * 1000;
+/** Repeats within this time count once (same as the warning count, crowdsource DEFAULT_REPEAT_WINDOW_MS). */
+const REPEAT_MS = 5 * 60 * 1000;
 
 /** Codebook No. 29 (questionnaire options), in the order of the question. */
 export const RESPONSES: Record<string, string> = {
@@ -60,7 +62,18 @@ export function pendingFollowups(fishermanId: string, now = new Date()): Pending
 		))
 		.orderBy(asc(fishermanReports.createdAt), asc(fishermanReports.id))
 		.all();
+	// A repeat of the same sign(s) at the same beach within 5 minutes is the same report (it is
+	// counted once for the warning too), so it gets no question cards of its own (UAT 2.5, 8 Dec 2026).
+	const kept: typeof reports = [];
 	for (const report of reports) {
+		const t = new Date(isoOf(report.createdAt)).getTime();
+		const signs = (report.signs ?? []) as string[];
+		const repeat = kept.some((k) => k.beach === report.beach
+			&& t - new Date(isoOf(k.createdAt)).getTime() <= REPEAT_MS
+			&& signs.every((x) => ((k.signs ?? []) as string[]).includes(x)));
+		if (!repeat) kept.push(report);
+	}
+	for (const report of kept) {
 		const answered = new Set(
 			db.select({ kind: reportFollowups.kind }).from(reportFollowups).where(eq(reportFollowups.reportId, report.id)).all().map((r) => r.kind),
 		);

@@ -13,6 +13,7 @@ sqlite.run(`INSERT INTO fishermen (id, phone_hash, phone_last4, home_beach, toke
 
 const sent: string[] = [];
 const keys = new Set<string>();
+const noGroupBeach = "pantai_samas";
 mock.module("../db", () => ({ initDb: () => db, getDb: () => db, schema }));
 mock.module("../lib/openclaw", () => ({
 	sendOpenClawAlert: async (t: string) => { sent.push(t); },
@@ -20,11 +21,14 @@ mock.module("../lib/openclaw", () => ({
 	sendOpenClawToGroups: async () => {},
 	sendOpenClawReply: async () => {},
 	beachForGroup: () => null,
-	groupsForBeach: () => [],
+	groupsForBeach: (b: string) => (b === noGroupBeach ? [] : ["g1@g.us"]),
 	beachesByGroup: () => new Map(),
 }));
 mock.module("../lib/redis", () => ({
-	redis: { set: async (k: string, _v: string, o: { NX?: boolean }) => (o.NX && keys.has(k) ? null : (keys.add(k), "OK")) },
+	redis: {
+		set: async (k: string, _v: string, o: { NX?: boolean }) => (o.NX && keys.has(k) ? null : (keys.add(k), "OK")),
+		exists: async (k: string) => (keys.has(k) ? 1 : 0),
+	},
 }));
 mock.module("../lib/class-history", () => ({ recordClass: async () => {} }));
 // Full real module, with only the token lookup and phone parsing replaced (other test files share it).
@@ -87,6 +91,24 @@ describe("Lapor kejadian / Minta bantuan", () => {
 		expect(b.helpSent).toBe(false);
 		expect(b.helpReason).toBe("already_sent");
 		expect(sent.length).toBe(1);
+	});
+
+	test("a help request again within 10 minutes is not saved again (one kejadian, UAT 6.4/8.4)", async () => {
+		const count = () => (sqlite.query("SELECT COUNT(*) AS n FROM incidents").get() as { n: number }).n;
+		await post({ beach: "pantai_lampuuk", type: "angin_kencang", needHelp: true });
+		const before = count();
+		const r = await (await post({ beach: "pantai_lampuuk", type: "angin_kencang", needHelp: true })).json() as { incidentId: string | null; helpReason: string };
+		expect(r.helpReason).toBe("already_sent");
+		expect(r.incidentId).toBeNull();
+		expect(count()).toBe(before);
+	});
+
+	test("a beach without a WhatsApp group: kejadian kept, help reported as not sent (UAT 6.3)", async () => {
+		const r = await (await post({ beach: noGroupBeach, type: "badai", needHelp: true })).json() as { helpSent: boolean; helpReason: string; incidentId: string };
+		expect(r.helpSent).toBe(false);
+		expect(r.helpReason).toBe("no_group");
+		expect(r.incidentId).toBeTruthy();
+		expect(sent.length).toBe(0);
 	});
 
 	test("help for a boat or gear problem: sent and kept, but not a hazard", async () => {

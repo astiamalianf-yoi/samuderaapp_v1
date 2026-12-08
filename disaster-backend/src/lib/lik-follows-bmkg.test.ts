@@ -57,3 +57,19 @@ describe("a fishermen's warning follows BMKG (14 Nov 2026)", () => {
 		expect(await C.getActiveWarning("pantai_lampuuk")).toBeNull();
 	});
 });
+
+describe("a warning keeps its start when a sign is added (UAT 2.6/8.7, 8 Dec 2026)", () => {
+	test("Mulai stays at the first trigger; the end moves to 1 hour after the new report", async () => {
+		await start();
+		const first = clock;
+		const t = clock + 4 * 60_000;
+		Date.now = () => t;
+		clock = t;
+		await C.setActiveWarning("pantai_lampuuk", ["Wn-5", "Wn-3"], "a2", 3600);
+		Date.now = realNow;
+		const w = await C.getActiveWarning("pantai_lampuuk");
+		expect(w?.triggeredAt).toBe(first);
+		expect(w?.expiresAt).toBe(t + H);
+		clock = first;
+	});
+});

@@ -136,7 +136,9 @@ export function IncidentPage() {
         <div className="flex flex-col items-center text-center gap-4 pt-8">
           <CheckCircle2 className="w-20 h-20 text-emerald-600" aria-hidden />
           <h1 className="text-3xl font-black">
-            {!result.help ? "Kejadian tercatat" : result.helpSent ? "Permintaan bantuan terkirim" : "Kejadian tercatat"}
+            {!result.help ? "Kejadian tercatat"
+              : result.helpSent ? "Permintaan bantuan terkirim"
+              : result.helpReason === "already_sent" ? "Bantuan sudah diminta" : "Kejadian tercatat"}
           </h1>
           <p className="text-lg max-w-sm">
             {!result.help
@@ -145,7 +147,9 @@ export function IncidentPage() {
                 ? `Pesan bantuan sudah dikirim ke grup WhatsApp untuk ${beachName}.`
                 : result.helpReason === "already_sent"
                   ? "Permintaan bantuan Anda sudah terkirim beberapa menit lalu. Jika masih darurat, telepon sekarang."
-                  : "Pesan bantuan belum terkirim ke grup. Telepon sekarang, atau kirim lewat WhatsApp."}
+                  : result.helpReason === "no_group"
+                    ? `${beachName} belum punya grup WhatsApp SAMUDRA, jadi pesan bantuan tidak bisa dikirim ke nelayan lain. Telepon sekarang, atau kirim lewat WhatsApp.`
+                    : "Pesan bantuan belum terkirim ke grup. Telepon sekarang, atau kirim lewat WhatsApp."}
           </p>
           {result.help && (
             <div className="w-full max-w-sm space-y-3">

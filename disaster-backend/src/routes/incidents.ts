@@ -3,7 +3,7 @@ import { saveIncident } from "../lib/incident-store";
 import { findFishermanByToken, normalizePhone } from "../lib/fishermen";
 import { HELP_TYPES, type IncidentType } from "../lib/adaptive-profile";
 import { recordClass } from "../lib/class-history";
-import { sendOpenClawBeachAlert } from "../lib/openclaw";
+import { groupsForBeach, sendOpenClawBeachAlert } from "../lib/openclaw";
 import { redis } from "../lib/redis";
 import { BEACH_DISPLAY_NAMES } from "./report";
 import { ALLOWED_BEACH_LOCATIONS } from "../types";
@@ -80,6 +80,12 @@ route.post("/incidents", async (c) => {
 	const lon = coord(body.lon, 180);
 	const locationStatus = (["not_shared", "denied", "unavailable"] as const).find((v) => v === body.locationStatus) ?? null;
 
+	// A help request again within 10 minutes is not sent again and not saved again: the same
+	// fisherman asking twice is one kejadian, so his profile is not changed by it (UAT 6.4/8.4, 8 Dec 2026).
+	if (needHelp && (await redis.exists(`incident:help:${fisherman.id}`).catch(() => 0))) {
+		return c.json({ ok: true, incidentId: null, helpSent: false, helpReason: "already_sent" }, 200);
+	}
+
 	const row = saveIncident({ fishermanId: fisherman.id, beach, type, needHelp, lat, lon });
 
 	let helpSent = false;
@@ -88,13 +94,16 @@ route.post("/incidents", async (c) => {
 		const fresh = await redis
 			.set(`incident:help:${fisherman.id}`, row.id, { NX: true, EX: HELP_COOLDOWN_SECONDS })
 			.catch(() => "OK");
-		if (fresh === "OK") {
+		if (fresh !== "OK") {
+			helpReason = "already_sent";
+		} else if (groupsForBeach(beach).length === 0) {
+			// No WhatsApp group for this beach (yet): say so instead of "sent" (UAT 6.3).
+			helpReason = "no_group";
+		} else {
 			const phone = normalizePhone(typeof body.contactPhone === "string" ? body.contactPhone : null);
 			await sendOpenClawBeachAlert(beach, formatHelpMessage({ beach, type, lat, lon, phone, locationStatus }), { kind: "help" })
 				.then(() => { helpSent = true; })
 				.catch(() => { helpReason = "whatsapp_unavailable"; });
-		} else {
-			helpReason = "already_sent";
 		}
 	}
 	void recordClass(fisherman, "incident");

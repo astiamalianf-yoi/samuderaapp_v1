@@ -173,7 +173,8 @@ export function MapPage() {
             const wave = waveLines(st?.waves)
             return (
               <Marker key={b.value} position={BEACH_COORDS[b.value]} icon={icon(lvl)}>
-                <Popup>
+                {/* Room for the region buttons at the top and the legend at the bottom, so the popup title is not hidden (UAT 7.6, 8 Dec 2026). */}
+                <Popup autoPanPaddingTopLeft={[12, 76]} autoPanPaddingBottomRight={[12, 24]}>
                   <div className="text-base space-y-1 min-w-[220px]" data-testid="map-popup">
                     <p className="font-bold text-lg">{b.label}</p>
                     <p className="font-extrabold">{head[0]}</p>
