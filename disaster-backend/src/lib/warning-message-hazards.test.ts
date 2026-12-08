@@ -100,6 +100,12 @@ describe("final card when hazards meet", () => {
 		expect(m).toContain("Sumber: tanda angin kencang dari 3 nelayan Lampuuk (tanda alam terpercaya) + peringatan gelombang tinggi BMKG");
 		expect(m).toContain("Juga: gelombang sedang (1,25–2,5 m), waspada.");
 	});
+	test("H20 fishermen WASPADA + wave warning Sedang: impact names the waves (8 Dec 2026)", () => {
+		const m = card("WASPADA", { marine: { areaName: AREA, warning: ww("Sedang") } }, lik("WASPADA"));
+		expect(m).toContain("*WASPADA · ANGIN KENCANG DAN GELOMBANG SEDANG*");
+		expect(m).toContain("Sumber: peringatan gelombang tinggi BMKG + tanda angin kencang dari 3 nelayan Lampuuk");
+		expect(m).toContain("*Dampak untuk perahu:* angin kencang diperkirakan datang dan kapal nelayan serta kapal tongkang perlu waspada terhadap gelombang sedang.");
+	});
 	test("H19 fishermen WASPADA + high-wave warning SIAGA: BMKG hazard leads", () => {
 		const m = card("SIAGA", { marine: { areaName: AREA, warning: ww("Tinggi") } }, lik("WASPADA"));
 		expect(m).toContain("*SIAGA · GELOMBANG TINGGI (2,5–4 m)*");

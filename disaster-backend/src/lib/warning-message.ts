@@ -392,6 +392,9 @@ export function buildWarningMessage(p: WarningMessageInput): string[][] {
 			impact = `${[a, waveHead.impact].filter(Boolean).join(" dan ")} berbahaya untuk perahu kecil${petir && nowcastHead ? "; petir berbahaya di laut terbuka" : ""}.`;
 		} else if (nowcastHead) impact = `angin kencang dan ombak tinggi berbahaya untuk perahu kecil${petir ? "; petir berbahaya di laut terbuka" : ""}.`; else if (anginHead && anginHead.impact) impact = `${anginHead.impact} dan ombak tinggi berbahaya untuk perahu kecil.`;
 		else impact = "angin kencang diperkirakan datang, berbahaya untuk perahu kecil.";
+	} else if (likLeads && waveHead) {
+		// H20 (8 Dec 2026): fishermen WASPADA + BMKG waves Sedang (1,25–2,5 m), Asti's wording.
+		impact = "angin kencang diperkirakan datang dan kapal nelayan serta kapal tongkang perlu waspada terhadap gelombang sedang.";
 	} else if (likLeads) {
 		impact = bmkgAngin && bmkgAngin.level === 1 && landW ? "angin kencang diperkirakan datang; ombak lebih tinggi dari biasa, perahu kecil bisa sulit dikendalikan." : "angin kencang diperkirakan datang.";
 	} else if (waveHead) {
