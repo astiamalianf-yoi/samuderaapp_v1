@@ -33,4 +33,12 @@ describe("BMKG waves for the Prakiraan card (7 Dec 2026)", () => {
 	test("Ulee Lheue (P.A.04): high-wave warning Sedang until 10 Dec 07.00 WIB", () => {
 		expect(warningFor(ww, "P.A.04")).toEqual({ category: "Sedang", validFrom: Date.UTC(2026, 11, 7, 0), validUntil: Date.UTC(2026, 11, 10, 0), synoptic: "Terpantau gelombang Rossby." });
 	});
+	test("the next period is hidden until it starts (8 Dec 2026)", () => {
+		const before = waveInfo("P.A.04", perairan, ww, Date.UTC(2026, 11, 6, 23, 59));
+		expect(before.warning).toBeNull();
+		expect(before.warningPeriod).toBeNull();
+		const at = waveInfo("P.A.04", perairan, ww, Date.UTC(2026, 11, 7, 0));
+		expect(at.warning?.category).toBe("Sedang");
+		expect(waveInfo("P.A.04", perairan, ww, Date.UTC(2026, 11, 10, 0)).warning).toBeNull();
+	});
 });

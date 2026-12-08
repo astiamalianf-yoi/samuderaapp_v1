@@ -105,6 +105,13 @@ export function periodFor(ww: WaveWarning | null, area: string): WaveInfo["warni
 	return { validFrom: localTime(r.valid_from, r.time_zone), validUntil: localTime(r.valid_until, r.time_zone), synoptic: r.synoptic?.id?.trim() || null };
 }
 
+/**
+ * Only a warning in force now is shown (8 Dec 2026): BMKG publishes the next period before it starts
+ * (e.g. on 8 Des, 9 Des 07.00 – 12 Des), and the app showed it as current. It stays hidden until it starts.
+ */
+const started = <T extends { validFrom: number | null; validUntil: number | null } | null>(x: T, now: number): T | null =>
+	x && (x.validFrom == null || x.validFrom <= now) && (x.validUntil == null || x.validUntil > now) ? x : null;
+
 export function waveInfo(area: string, p: Perairan | null, ww: WaveWarning | null, now = Date.now()): WaveInfo {
 	const slot = p ? currentSlot(p, now) : null;
 	return {
@@ -118,12 +125,12 @@ export function waveInfo(area: string, p: Perairan | null, ww: WaveWarning | nul
 		windFrom: slot?.wind_from ?? null,
 		issued: utcTime(p?.issued ?? null),
 		station: typeof p?.nama_stasiun === "string" ? p.nama_stasiun : null,
-		warning: warningFor(ww, area),
+		warning: started(warningFor(ww, area), now),
 		slots: p ? sortedSlots(p).map(({ s, t }) => ({
 			time: t, height: typeof s.wave_height === "number" ? s.wave_height : null, category: s.wave_cat ?? null,
 			windKt: typeof s.wind_speed === "number" ? s.wind_speed : null, gustKt: typeof s.wind_gust === "number" ? s.wind_gust : null, windFrom: s.wind_from ?? null,
 		})) : [],
-		warningPeriod: periodFor(ww, area),
+		warningPeriod: started(periodFor(ww, area), now),
 	};
 }
 
