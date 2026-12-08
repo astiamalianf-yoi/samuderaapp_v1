@@ -18,7 +18,7 @@ describe("Warning Strategy Matrix rows 16–19: BMKG prakiraan WASPADA + LIK", (
   it("row 16: source, end of the forecast window, BMKG agreement line, combined impact", () => {
     const [b1, b2] = msg({ level: "WASPADA" })
     expect(b1).toEqual(["STATUS LAUT HARI INI", "Lokasi: Pantai Lampuuk", "🟡 WASPADA · TANDA ANGIN KENCANG",
-      "Sumber: prakiraan BMKG + 1 nelayan Lampuuk", "Mulai 08.00 · berlaku sampai 15.00 WIB"])
+      "Sumber: prakiraan BMKG + tanda angin kencang dari 1 nelayan Lampuuk", "Mulai 08.00 · berlaku sampai 15.00 WIB"])
     expect(b2[1]).toBe("Prakiraan BMKG sejalan dengan tanda alam nelayan: hujan ringan pada 08.00–15.00 WIB.")
     expect(b2[2]).toBe("Dampak untuk perahu: angin kencang diperkirakan datang; ombak lebih tinggi dari biasa, perahu kecil bisa sulit dikendalikan.")
     expect(b2.join(" ")).not.toContain("BMKG: tidak ada peringatan")
@@ -29,7 +29,7 @@ describe("Warning Strategy Matrix rows 16–19: BMKG prakiraan WASPADA + LIK", (
   it("row 18: SIAGA, trusted sign, actions until the end of the forecast window", () => {
     const [b1, b2] = msg({ level: "SIAGA" })
     expect(b1[2]).toBe("🟠 SIAGA · TANDA ANGIN KENCANG")
-    expect(b1[3]).toBe("Sumber: prakiraan BMKG + 1 nelayan Lampuuk (tanda alam terpercaya)")
+    expect(b1[3]).toBe("Sumber: prakiraan BMKG + tanda angin kencang dari 1 nelayan Lampuuk (tanda alam terpercaya)")
     expect(b1[4]).toBe("Mulai 08.00 · berlaku sampai 15.00 WIB")
     expect(b2).toContain("Untuk Anda: tunda melaut sampai 15.00 WIB. Ikat perahu dan amankan alat tangkap.")
   })
@@ -41,7 +41,7 @@ describe("Warning Strategy Matrix rows 16–19: BMKG prakiraan WASPADA + LIK", (
     const b = buildWarningMessage({ beach: "Pantai Lampuuk", final: "WASPADA",
       lik: { level: "WASPADA", signs: "X", reporters: 1, highTrust: false, inaction: false, startedAt: T0, endsAt: T0 + H },
       bmkg: { official: null, forecastLevel: "NORMAL", windKmh: 9, weather: "Cerah" }, channel: "app", personal: true }).map((x) => x.map(plain))
-    expect(b[0][3]).toBe("Sumber: 1 nelayan Lampuuk")
+    expect(b[0][3]).toBe("Sumber: tanda angin kencang dari 1 nelayan Lampuuk")
     expect(b[0][4]).toBe("Mulai 08.00 · berlaku sampai 09.00 WIB")
     expect(b[1][1]).toBe("BMKG: tidak ada peringatan.")
   })

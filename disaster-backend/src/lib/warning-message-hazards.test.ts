@@ -91,19 +91,19 @@ describe("final card when hazards meet", () => {
 	test("H17 fishermen SIAGA + high-wave warning SIAGA -> BAHAYA", () => {
 		const m = card("EKSTREM", { marine: { areaName: AREA, warning: ww("Tinggi") } }, lik("SIAGA"));
 		expect(m).toContain("🔴 *BAHAYA · ANGIN KENCANG DAN GELOMBANG TINGGI*");
-		expect(m).toContain("Sumber: peringatan gelombang tinggi BMKG + 3 nelayan Lampuuk (tanda alam terpercaya)");
+		expect(m).toContain("Sumber: peringatan gelombang tinggi BMKG + tanda angin kencang dari 3 nelayan Lampuuk (tanda alam terpercaya)");
 		expect(m).toContain("Dalam bahaya di laut? Ketik !tolong, lalu kirim lokasi Anda: wa.me/62xxx?text=%21tolong");
 	});
 	test("H18 fishermen SIAGA + waves WASPADA: the sign leads", () => {
 		const m = card("SIAGA", { marine: { areaName: AREA, warning: ww("Sedang") } }, lik("SIAGA"));
 		expect(m).toContain("*SIAGA · TANDA ANGIN KENCANG*");
-		expect(m).toContain("Sumber: 3 nelayan Lampuuk (tanda alam terpercaya) + peringatan gelombang tinggi BMKG");
+		expect(m).toContain("Sumber: tanda angin kencang dari 3 nelayan Lampuuk (tanda alam terpercaya) + peringatan gelombang tinggi BMKG");
 		expect(m).toContain("Juga: gelombang sedang (1,25–2,5 m), waspada.");
 	});
 	test("H19 fishermen WASPADA + high-wave warning SIAGA: BMKG hazard leads", () => {
 		const m = card("SIAGA", { marine: { areaName: AREA, warning: ww("Tinggi") } }, lik("WASPADA"));
 		expect(m).toContain("*SIAGA · GELOMBANG TINGGI (2,5–4 m)*");
-		expect(m).toContain("Sumber: peringatan gelombang tinggi BMKG + 3 nelayan Lampuuk");
+		expect(m).toContain("Sumber: peringatan gelombang tinggi BMKG + tanda angin kencang dari 3 nelayan Lampuuk");
 		expect(m).toContain("Juga: nelayan melihat awan hitam di laut (tanda angin kencang).");
 		expect(m).toContain("ℹ️ Level SIAGA karena peringatan gelombang tinggi BMKG.");
 		expect(m).not.toContain("Laporan Anda membantu");

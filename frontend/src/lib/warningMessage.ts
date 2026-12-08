@@ -18,7 +18,8 @@
  * - Heading words: LIK sign only -> "TANDA ANGIN KENCANG"; LIK + official BMKG warning -> "ANGIN KENCANG";
  *   with a BMKG forecast of strong wind -> "ANGIN KENCANG (±N km/jam)"; sea wind "… DI LAUT (±N km/jam,
  *   hembusan N knot)"; waves "GELOMBANG TINGGI (2,5–4 m)" (warning) or "GELOMBANG TINGGI (±2,8 m)" (forecast).
- * - Source: "(tanda alam terpercaya)" only for a high-trust sign; nothing for a low-trust sign.
+ * - Source: "tanda angin kencang dari N nelayan Lampuuk" (8 Dec 2026: fishermen always report strong-wind signs);
+ *   "(tanda alam terpercaya)" only for a high-trust sign; nothing for a low-trust sign.
  * - Actions by level: WASPADA = adjust; SIAGA = delay the trip / go back; BAHAYA = do not go out,
  *   plus the Kejadian (help + GPS) line. Inaction strategies get the same actions as a ✅ checklist
  *   with a "why" line.
@@ -304,7 +305,7 @@ export function buildWarningMessage(p: WarningMessageInput): string[][] {
 	else if (shown.length === 2) hazard = `${shown[0]!.lead.short}${shown[1]!.lead.short.includes(" DAN ") ? ", " : " DAN "}${shown[1]!.lead.short}`;
 	else hazard = "CUACA KURANG BAIK";
 
-	const nel = lik ? `${lik.reporters} nelayan ${short}${lik.highTrust ? " (tanda alam terpercaya)" : ""}` : "";
+	const nel = lik ? `tanda angin kencang dari ${lik.reporters} nelayan ${short}${lik.highTrust ? " (tanda alam terpercaya)" : ""}` : "";
 	// BMKG sources of the hazards in the heading (and a BMKG source on the fishermen's hazard) come first,
 	// then the fishermen, then BMKG sources of the hazards in "Juga" (H14–H19).
 	const pre: string[] = [];

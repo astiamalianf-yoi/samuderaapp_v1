@@ -26,7 +26,7 @@ describe("Peta popup follows the Beranda card", () => {
       lik: { level: "SIAGA", codes: ["Wn-3"], triggeredAt: T, endsAt: T + 7 * H, reporters: 2, strategy: "STANDARD" },
       bmkg: { ...base().bmkg, level: "SIAGA", warnings: [{ event: "Hujan lebat disertai petir dan angin kencang", expires: T + 7 * H, effective: T }] } }), "Pantai Lhoknga")
     expect(r.head[0]).toBe("🔴 BAHAYA · ANGIN KENCANG")
-    expect(r.head[1]).toBe("Sumber: peringatan dini BMKG (resmi) + 2 nelayan Lhoknga (tanda alam terpercaya)")
+    expect(r.head[1]).toBe("Sumber: peringatan dini BMKG (resmi) + tanda angin kencang dari 2 nelayan Lhoknga (tanda alam terpercaya)")
     expect(r.head[2]).toBe("Mulai 08.00 · berlaku sampai 15.00 WIB")
   })
 })
