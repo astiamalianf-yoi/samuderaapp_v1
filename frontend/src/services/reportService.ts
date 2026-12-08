@@ -1,3 +1,4 @@
+import type { MarineInput } from "../lib/warningMessage";
 import type { PredictionInput, ReportResponse, HistoryResponse, AckInput, ActiveReportResponse, PersonalWarningResponse, BeachLocation } from '../types/api';
 import type { FishermanProfile } from '../lib/profile';
 
@@ -190,5 +191,8 @@ export type BeachStatus = {
     windSpeed: number | null;
     windDirection: string | null;
     temperature: number | null;
+    /** BMKG Maritim level and final-card input (8 Dec 2026). */
+    marineLevel?: "NORMAL" | "WASPADA" | "SIAGA" | "EKSTREM";
+    marine?: MarineInput | null;
   };
 };

@@ -26,7 +26,7 @@ export function HomePage() {
       <div className="space-y-5">
         <BeachPicker value={beach} onChange={setBeach} homeBeach={homeBeach} />
 
-        <WarningStatusCard beach={beach} bmkg={bmkg} weatherAlerts={weather.alerts} />
+        <WarningStatusCard beach={beach} bmkg={bmkg} weatherAlerts={weather.alerts} waves={waves} />
 
         <ReportFollowupCards registration={registration} />
 

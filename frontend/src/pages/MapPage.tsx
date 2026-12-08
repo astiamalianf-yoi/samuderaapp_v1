@@ -74,6 +74,7 @@ export function popupLines(st: BeachStatus | undefined, label: string): { head: 
       windKmh: st?.bmkg.windSpeed ?? null,
       weather: st?.bmkg.weather ?? null,
       period: st?.bmkg.periodStart && st?.bmkg.periodEnd ? { start: st.bmkg.periodStart, end: st.bmkg.periodEnd } : null,
+      marine: st?.bmkg.marine ?? null,
     },
     channel: "app",
   })

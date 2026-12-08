@@ -15,7 +15,8 @@ const card = (official: boolean) => buildWarningMessage({
 describe("official BMKG warning ends before the fishermen's warning", () => {
   it("BAHAYA (rows 12/15) is valid until the BMKG warning ends", () => {
     const [b1, b2] = card(true)
-    expect(b1[2]).toBe("🔴 BAHAYA · ANGIN KENCANG")
+    // Rain-only BMKG warning + fishermen at SIAGA: both hazards in the heading (H17 rule, 8 Dec 2026).
+    expect(b1[2]).toBe("🔴 BAHAYA · ANGIN KENCANG, HUJAN LEBAT DAN PETIR")
     expect(b1[4]).toBe("Mulai 14.59 · berlaku sampai 17.30 WIB")
     expect(b2).toContain("Untuk Anda: jangan melaut sampai 17.30 WIB. Ikat perahu dengan kuat dan amankan alat tangkap.")
   })

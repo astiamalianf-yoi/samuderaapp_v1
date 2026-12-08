@@ -31,6 +31,7 @@ import trustIndexRoute from "./routes/trust-index";
 import incidentsRoute from "./routes/incidents";
 import researchRoute from "./routes/research";
 import { startNowcastMonitor } from "./lib/bmkg-nowcast";
+import { startWaveWarningMonitor } from "./lib/wave-warning-monitor";
 import { startBmkgSnapshotLogger } from "./lib/bmkg-snapshot";
 import { startTrustIndexLogger } from "./lib/trust-history";
 import { startWarningHistoryLogger } from "./lib/warning-history";
@@ -72,6 +73,8 @@ initDb();
 initWebPush();
 startMorningSchedule();
 startNowcastMonitor({ sendWhatsApp: (group, text) => sendOpenClawToGroups([group], text, { kind: "bmkg" }), publishIot: publishIotAlertForEvent });
+// BMKG high-wave warning Tinggi or higher: sent once like the nowcast (Warning Strategy Matrix Update, 8 Dec 2026).
+startWaveWarningMonitor({ sendWhatsApp: (group, text) => sendOpenClawToGroups([group], text, { kind: "bmkg" }), publishIot: publishIotAlertForEvent });
 // One-time AMAN message to a beach group when its warning has ended (23 Nov 2026).
 startAllClearMonitor();
 // Hourly BMKG forecast per field beach, for the weather context of the field study (26 Nov 2026).

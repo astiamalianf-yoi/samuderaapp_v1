@@ -113,7 +113,7 @@ describe("agreed wording, rows 1–15", () => {
 	test("row 15 BAHAYA inaction (WhatsApp)", () => {
 		const m = msg(SI, "cap", "EKSTREM");
 		expect(m).toContain("Jangan Melaut\n✅ Jangan melaut sampai 15.00 WIB.");
-		expect(m).toContain("✅ Dalam bahaya di laut? Minta bantuan dan kirim lokasi GPS: samudraapp.com/kejadian");
+		expect(m).toContain("✅ Dalam bahaya di laut? Ketik !tolong, lalu kirim lokasi Anda: wa.me/6281200000000?text=%21tolong");
 		expect(m).toContain("Di laut terbuka, perahu kecil sulit bertahan saat angin kencang dan ombak tinggi.");
 		expect(m).toContain("📱 Detail di aplikasi SAMUDRA.");
 		expect(m).not.toContain("Belum daftar");

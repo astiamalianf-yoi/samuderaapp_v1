@@ -1,6 +1,7 @@
 import type { ActiveWarningEvent, RiskLevel, WarningStrategyCode } from "../types/api"
 import { getSign } from "../constants/signs"
-import type { BmkgData } from "../services/reportService"
+import type { BmkgData, WaveInfo } from "../services/reportService"
+import { marineLevel, waveWarningActive, type MarineInput } from "./warningMessage"
 import type { WeatherAlertProps } from "../components/WeatherAlertCard"
 
 export interface LevelStyle {
@@ -159,4 +160,19 @@ export function assessBmkg(bmkg: BmkgData | null, alerts: WeatherAlertProps[], n
     }
   }
   return { level, warnings, reasons }
+}
+
+/**
+ * BMKG Maritim side (Warning Strategy Matrix Update, agreed 8 Dec 2026), same rule as the backend
+ * (map-status marineInput + marineLevel): sea wind, wave forecast and the high-wave warning while in force.
+ * A high-wave warning Tinggi or higher is an official warning (BAHAYA with the fishermen at SIAGA).
+ */
+export function assessMarine(w: WaveInfo | null, now = Date.now()): { level: RiskLevel; officialWarning: boolean; input: MarineInput | null } {
+  if (!w) return { level: "NORMAL", officialWarning: false, input: null }
+  const input: MarineInput = {
+    areaName: w.areaName, windKt: w.windKt ?? null, gustKt: w.gustKt ?? null, waveHeight: w.height, waveCategory: w.category,
+    warning: w.warning && waveWarningActive(w.warning, now) ? { category: w.warning.category, validUntil: w.warning.validUntil } : null,
+  }
+  const m = marineLevel(input)
+  return { level: (["NORMAL", "WASPADA", "SIAGA"] as const)[m.level], officialWarning: m.officialWarning, input }
 }

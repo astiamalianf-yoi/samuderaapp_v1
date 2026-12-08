@@ -2,7 +2,8 @@
  * Wave height for a beach from BMKG's public maritime API (maritim.bmkg.go.id/apidoc, 7 Dec 2026):
  * the sea-area forecast (perairan/{code}.json, hourly for day 1, then every 3 hours) and the high-wave
  * warning (wave-warning.json, sea areas at Sedang / Tinggi / Sangat Tinggi / Ekstrem for 3 days).
- * Shown in the "Prakiraan BMKG" card only; it does not change the warning level (agreed 7 Dec).
+ * Part of the BMKG level since 8 Dec 2026 (Warning Strategy Matrix Update): sea wind, waves and the
+ * high-wave warning (map-status marineInput, warning-message marineLevel); Tinggi+ is sent once (wave-warning-monitor).
  * No key; BMKG updates the files about once a day, so they are kept for 30 minutes.
  */
 import { BMKG_MARINE_API_URL } from "../config";

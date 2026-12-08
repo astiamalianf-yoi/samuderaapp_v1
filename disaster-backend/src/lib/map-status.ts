@@ -2,6 +2,8 @@ import { getActiveWarning } from "./crowdsource";
 import { getActiveNowcast } from "./bmkg-nowcast";
 import { getBmkgData } from "./bmkg-fetch";
 import { fuseLevels } from "./reassurance";
+import { getBeachWaves, type WaveInfo } from "./bmkg-waves";
+import { marineLevel, waveWarningActive, type MarineInput } from "./warning-message";
 import { ALLOWED_BEACH_LOCATIONS } from "../types";
 
 /**
@@ -10,8 +12,20 @@ import { ALLOWED_BEACH_LOCATIONS } from "../types";
  * - fishermen's side: the active LIK warning (if distributed) and its level;
  * - BMKG side: an official warning covering the beach or wind >= 46 km/h -> SIAGA;
  *   wind >= 30 km/h or a bad-weather forecast -> WASPADA (frontend assessBmkg);
- * - final: fuseLevels(LIK, BMKG): BAHAYA when the fishermen are at SIAGA and BMKG has an official warning.
+ * - BMKG Maritim (8 Dec 2026): sea wind >= 25 knot / gusts >= 34 or waves >= 2.5 m or a high-wave warning
+ *   Tinggi+ -> SIAGA; sea wind 16–24 knot / gusts 25–33, waves 1.25–2.5 m or a warning Sedang -> WASPADA;
+ * - final: fuseLevels(LIK, BMKG): BAHAYA when the fishermen are at SIAGA and BMKG has an official warning
+ *   at SIAGA (the nowcast or a high-wave warning Tinggi or higher), whatever the hazard.
  */
+
+/** Final-card input from BMKG Maritim; the high-wave warning only while it is in force. */
+export function marineInput(w: WaveInfo | null, now = Date.now()): MarineInput | null {
+	if (!w) return null;
+	return {
+		areaName: w.areaName, windKt: w.windKt, gustKt: w.gustKt, waveHeight: w.height, waveCategory: w.category,
+		warning: w.warning && waveWarningActive(w.warning, now) ? { category: w.warning.category, validUntil: w.warning.validUntil } : null,
+	};
+}
 export const LEVELS = ["NORMAL", "WASPADA", "SIAGA", "EKSTREM"] as const;
 export type Level = (typeof LEVELS)[number];
 const WIND_WASPADA_KMH = 30;
@@ -42,22 +56,28 @@ export type BeachStatus = {
 		windSpeed: number | null;
 		windDirection: string | null;
 		temperature: number | null;
+		/** BMKG Maritim level alone (sea wind, waves, high-wave warning) and its final-card input. */
+		marineLevel?: Level;
+		marine?: MarineInput | null;
 	};
 };
 
 export async function beachStatus(beach: string, now = Date.now()): Promise<BeachStatus> {
-	const [active, nowcast, forecast] = await Promise.all([
+	const [active, nowcast, forecast, waves] = await Promise.all([
 		getActiveWarning(beach).catch(() => null),
 		getActiveNowcast(beach, now).catch(() => []),
 		getBmkgData(beach).catch(() => null),
+		getBeachWaves(beach, now).catch(() => null),
 	]);
+	const marine = marineInput(waves, now);
+	const sea = marineLevel(marine);
 
 	let fc = 0;
 	if (forecast) {
 		if (forecast.windSpeed >= WIND_SIAGA_KMH) fc = 2;
 		else if (forecast.windSpeed >= WIND_WASPADA_KMH || !forecast.isSafe) fc = 1;
 	}
-	const bmkg = Math.max(nowcast.length ? 2 : 0, fc);
+	const bmkg = Math.max(nowcast.length ? 2 : 0, fc, sea.level);
 
 	const ev = (active?.alertEvent ?? null) as Record<string, any> | null;
 	const distributed = active ? (ev?.decision?.shouldDistribute ?? true) : false;
@@ -67,7 +87,7 @@ export async function beachStatus(beach: string, now = Date.now()): Promise<Beac
 		// The fishermen's own level. decision.final_risk_level is not used: it was fused with the BMKG
 		// situation at report time and would keep the beach raised after BMKG has ended (UAT G-11).
 		const likLevel = toLevelIndex(ev?.ml?.lik_risk_level ?? ev?.riskLevel ?? ev?.decision?.final_risk_level);
-		level = fuseLevels(likLevel, bmkg, nowcast.length > 0);
+		level = fuseLevels(likLevel, bmkg, nowcast.length > 0 || sea.officialWarning);
 		lik = {
 			level: LEVELS[Math.max(likLevel, 1)]!,
 			codes: (ev?.ml?.active_warning as string[] | undefined) ?? active.codes,
@@ -92,6 +112,8 @@ export async function beachStatus(beach: string, now = Date.now()): Promise<Beac
 			windSpeed: forecast?.windSpeed ?? null,
 			windDirection: forecast?.windDirection ?? null,
 			temperature: forecast?.temperature ?? null,
+			marineLevel: LEVELS[sea.level]!,
+			marine,
 		},
 	};
 }

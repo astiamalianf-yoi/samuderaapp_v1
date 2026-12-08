@@ -13,12 +13,14 @@ const KEY = (beach: string) => `wa:warned:${beach}`;
 const RANK: Record<MsgLevel, number> = { NORMAL: 0, WASPADA: 1, SIAGA: 2, EKSTREM: 3 };
 
 /** Records that a warning at this level was sent to the beach group (keeps the highest level). */
-export async function markWarned(beach: string, level: MsgLevel, now = Date.now()) {
+export async function markWarned(beach: string, level: MsgLevel, now = Date.now(), hazard?: string) {
 	if (level === "NORMAL") return;
 	const raw = await redis.get(KEY(beach)).catch(() => null);
-	const prev = raw ? (JSON.parse(raw) as { level: MsgLevel; at: number }) : null;
+	const prev = raw ? (JSON.parse(raw) as { level: MsgLevel; at: number; hazard?: string }) : null;
 	const keep = prev && RANK[prev.level] > RANK[level] ? prev.level : level;
-	await redis.set(KEY(beach), JSON.stringify({ level: keep, at: now }), { EX: 2 * 24 * 3600 });
+	const keepHazard = prev && RANK[prev.level] > RANK[level] ? prev.hazard : hazard ?? prev?.hazard;
+	// A high-wave warning can last 3 days: keep the record until it can have ended.
+	await redis.set(KEY(beach), JSON.stringify({ level: keep, at: now, hazard: keepHazard }), { EX: 4 * 24 * 3600 });
 }
 
 type Deps = {
@@ -36,10 +38,10 @@ export async function runAllClearCheck(deps: Deps = {}, now = Date.now()) {
 		if (!raw) continue;
 		const st = await statusOf(beach).catch(() => null);
 		if (!st || st.level !== "NORMAL") continue;
-		const { level } = JSON.parse(raw) as { level: MsgLevel };
+		const { level, hazard } = JSON.parse(raw) as { level: MsgLevel; hazard?: string };
 		// Claim it first, so two passes never send it twice.
 		if ((await redis.del(KEY(beach))) !== 1) continue;
-		await send(beach, formatAllClear(BEACH_DISPLAY[beach] ?? beach, level, now)).catch(() => undefined);
+		await send(beach, formatAllClear(BEACH_DISPLAY[beach] ?? beach, level, now, hazard)).catch(() => undefined);
 		sent += 1;
 	}
 	return sent;

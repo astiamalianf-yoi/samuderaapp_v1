@@ -4,10 +4,10 @@ import { Link } from "react-router-dom"
 import { ChevronDown, RefreshCw, UserRound } from "lucide-react"
 import type { BeachLocation } from "../types/api"
 import { useActiveWarning, usePersonalWarning, useProfile, useRegistration } from "../hooks/useAppState"
-import { LEVELS, assessBmkg, eventLevel, fuseLevels, maxLevel, toLevel } from "../lib/warning"
+import { LEVELS, assessBmkg, assessMarine, eventLevel, fuseLevels, maxLevel, toLevel } from "../lib/warning"
 import { buildWarningMessage, strategyTraits } from "../lib/warningMessage"
 import type { ReactNode } from "react"
-import type { BmkgData } from "../services/reportService"
+import type { BmkgData, WaveInfo } from "../services/reportService"
 import type { WeatherAlertProps } from "./WeatherAlertCard"
 import { getSign, warningSignText } from "../constants/signs"
 import { WhyPanel } from "./WhyPanel"
@@ -29,10 +29,12 @@ export const updatedAtText = (ts?: number | null, now = Date.now()) => {
 }
 
 /** The single most important thing on the home screen: is it safe to go to sea? */
-export function WarningStatusCard({ beach, bmkg = null, weatherAlerts = [] }: {
+export function WarningStatusCard({ beach, bmkg = null, weatherAlerts = [], waves = null }: {
   beach: BeachLocation
   bmkg?: BmkgData | null
   weatherAlerts?: WeatherAlertProps[]
+  /** BMKG Maritim (sea wind, waves, high-wave warning): part of the BMKG level since 8 Dec 2026. */
+  waves?: WaveInfo | null
 }) {
   const { data, loading, error, updatedAt, refresh } = useActiveWarning(beach)
   const profile = useProfile()
@@ -42,6 +44,11 @@ export function WarningStatusCard({ beach, bmkg = null, weatherAlerts = [] }: {
   const distributed = event?.decision?.shouldDistribute ?? !!active
   const personal = usePersonalWarning(beach, profile, distributed ? active?.alertId : undefined)
   const bmkgState = assessBmkg(bmkg, weatherAlerts)
+  const marine = assessMarine(waves)
+  // BMKG level over the three hazards (angin, gelombang, hujan & petir); an official warning is the
+  // nowcast or a high-wave warning Tinggi or higher (Warning Strategy Matrix Update, 8 Dec 2026).
+  const bmkgLevel = maxLevel(bmkgState.level, marine.level)
+  const officialWarning = bmkgState.warnings.length > 0 || marine.officialWarning
   const beachLabel = BEACH_LOCATIONS.find((b) => b.value === beach)?.label ?? beach
   const [open, setOpen] = useState(false)
   const [acked, setAcked] = useState(false)
@@ -92,13 +99,13 @@ export function WarningStatusCard({ beach, bmkg = null, weatherAlerts = [] }: {
   )
   const forecastLevel = assessBmkg(bmkg, []).level
   const official = bmkgState.warnings[0]
-  let level = bmkgState.level
+  let level = bmkgLevel
   let lik = null as Parameters<typeof buildWarningMessage>[0]["lik"]
   const strategy = personal?.warning_strategy ?? event?.ml?.warning_strategy ?? null
   if (active && distributed) {
     const communityLevel = eventLevel(event)
     const likLevel = maxLevel(personal?.lik_risk_level ? toLevel(personal.lik_risk_level) : "NORMAL", communityLevel)
-    level = fuseLevels(likLevel, bmkgState.level, bmkgState.warnings.length > 0)
+    level = fuseLevels(likLevel, bmkgLevel, officialWarning)
     const codes = event?.ml?.active_warning ?? active.codes ?? []
     const traits = strategyTraits(strategy?.code)
     lik = {
@@ -126,6 +133,7 @@ export function WarningStatusCard({ beach, bmkg = null, weatherAlerts = [] }: {
       windKmh: bmkg?.windSpeed ?? null,
       weather: bmkg?.weather ?? null,
       period: bmkg?.periodStart && bmkg?.periodEnd ? { start: bmkg.periodStart, end: bmkg.periodEnd } : null,
+      marine: marine.input,
     },
     channel: "app",
     personal: isRegistered,
@@ -157,7 +165,7 @@ export function WarningStatusCard({ beach, bmkg = null, weatherAlerts = [] }: {
       ))}
       {pending}
       {level !== "NORMAL" && (
-        <WarningSeen beach={beach} refKey={`${beach}:${level}:${(active && distributed ? active.alertId : null) ?? official?.expiresAt ?? bmkg?.periodStart ?? ""}`} />
+        <WarningSeen beach={beach} refKey={`${beach}:${level}:${(active && distributed ? active.alertId : null) ?? official?.expiresAt ?? marine.input?.warning?.validUntil ?? bmkg?.periodStart ?? ""}`} />
       )}
 
       {active && distributed && event && (
@@ -167,7 +175,7 @@ export function WarningStatusCard({ beach, bmkg = null, weatherAlerts = [] }: {
             Mengapa ada peringatan ini?
             <ChevronDown className={`w-5 h-5 transition-transform ${open ? "rotate-180" : ""}`} />
           </button>
-          {open && <div className="mt-3 rounded-2xl bg-white/80 text-gray-950 p-4"><WhyPanel event={event} personal={personal} token={registration?.token ?? null} now={{ bmkg: bmkgState.level, final: level }} /></div>}
+          {open && <div className="mt-3 rounded-2xl bg-white/80 text-gray-950 p-4"><WhyPanel event={event} personal={personal} token={registration?.token ?? null} now={{ bmkg: bmkgLevel, final: level }} /></div>}
         </div>
       )}
 

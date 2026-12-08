@@ -1,5 +1,5 @@
 import { warningSignLabel, BEACH_DISPLAY } from "./whatsapp-commands";
-import { buildWarningMessage, strategyTraits, toWhatsAppText, type MsgLevel } from "./warning-message";
+import { buildWarningMessage, strategyTraits, toWhatsAppText, type MarineInput, type MsgLevel } from "./warning-message";
 import { APP_URL, WHATSAPP_BOT_NUMBER } from "../config";
 
 /**
@@ -15,8 +15,9 @@ const norm = (v: unknown): MsgLevel => {
 	return "NORMAL";
 };
 
-/** wa.me link to the bot with "!lapor" typed (a real command), and the app's Kejadian page. */
+/** wa.me link to the bot with "!lapor" typed (a real command), the help link with "!tolong", and the app's Kejadian page. */
 export const reportUrl = () => (WHATSAPP_BOT_NUMBER ? `wa.me/${WHATSAPP_BOT_NUMBER}?text=%21lapor` : null);
+export const tolongUrl = () => (WHATSAPP_BOT_NUMBER ? `wa.me/${WHATSAPP_BOT_NUMBER}?text=%21tolong` : null);
 export const kejadianUrl = () => `${APP_URL.replace(/^https?:\/\//, "").replace(/\/$/, "")}/kejadian`;
 
 export function formatGroupAlert(p: {
@@ -35,6 +36,8 @@ export function formatGroupAlert(p: {
 	/** Forecast window with bad weather (from getBmkgData periodStart/periodEnd). */
 	bmkgPeriod?: { start: number; end: number } | null;
 	bmkgWarnings?: { event?: string; expires?: number | null; effective?: number | null; sent?: number | null }[];
+	/** BMKG Maritim: sea wind, waves, high-wave warning in force (map-status marineInput). */
+	marine?: MarineInput | null;
 	reporterCount: number;
 	startedAt: number;
 	endsAt?: number | null;
@@ -62,13 +65,21 @@ export function formatGroupAlert(p: {
 			windKmh: p.windKmh ?? null,
 			weather: p.weather ?? null,
 			period: p.bmkgPeriod ?? null,
+			marine: p.marine ?? null,
 		},
 		channel: "wa",
 		now: p.now,
 		reportUrl: reportUrl(),
 		kejadianUrl: kejadianUrl(),
+		tolongUrl: tolongUrl(),
 	});
 	return toWhatsAppText(blocks);
+}
+
+/** The hazard named in the AMAN message: "gelombang tinggi" for a card about waves only, else "angin kencang" (as before). */
+export function allClearHazard(text: string): string {
+	const head = /· ([^*\n]+)\*/.exec(text)?.[1] ?? "";
+	return /GELOMBANG/.test(head) && !/ANGIN/.test(head) ? "gelombang tinggi" : "angin kencang";
 }
 
 /** Forecast-only BMKG level, same limits as map-status (wind >= 46 SIAGA, >= 30 or bad weather WASPADA). */
@@ -112,11 +123,12 @@ export async function groupMessageFor(
 		weather: fc?.weather ?? null,
 		bmkgPeriod: fc?.periodStart && fc?.periodEnd ? { start: fc.periodStart, end: fc.periodEnd } : null,
 		bmkgWarnings: st?.bmkg?.warnings ?? [],
+		marine: st?.bmkg?.marine ?? null,
 		reporterCount: aw?.reporters?.length || Number(ev?.reporterCount) || 1,
 		startedAt: startedAt ?? aw?.triggeredAt ?? Date.now(),
 		endsAt: aw?.expiresAt ?? null,
 	});
-	if (opts.mark !== false) await markWarned(beachLocation, norm(final)).catch(() => undefined);
+	if (opts.mark !== false) await markWarned(beachLocation, norm(final), Date.now(), allClearHazard(text)).catch(() => undefined);
 	return text;
 }
 
