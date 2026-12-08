@@ -31,14 +31,24 @@ export function loadHomeBeach(): BeachLocation | null {
   }
 }
 
+/** Beach last viewed (the same key as useSelectedBeach in hooks/useAppState). */
+const LAST_VIEWED_KEY = "samudra_selected_beach"
+
 export function saveHomeBeach(beach: BeachLocation | null) {
   try {
     if (beach) localStorage.setItem(HOME_BEACH_KEY, beach)
     else localStorage.removeItem(HOME_BEACH_KEY)
+    // A new home beach is shown at once and on the next reload, also when another beach was
+    // picked by hand earlier in this visit (UAT 1.9, 8 Dec 2026).
+    if (beach) {
+      localStorage.setItem(LAST_VIEWED_KEY, beach)
+      sessionStorage.removeItem(CHOSEN_THIS_VISIT_KEY)
+    }
   } catch {
     // storage unavailable: home beach is not kept
   }
   window.dispatchEvent(new Event("samudra-home-beach-changed"))
+  if (beach) window.dispatchEvent(new Event("samudra-beach-changed"))
 }
 
 const toRad = (d: number) => (d * Math.PI) / 180

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, renderHook } from "@testing-library/react"
 import {
-  CHOSEN_THIS_VISIT_KEY, GPS_TRIED_KEY, HOME_BEACH_KEY, initialBeach, nearestBeach,
+  CHOSEN_THIS_VISIT_KEY, GPS_TRIED_KEY, HOME_BEACH_KEY, initialBeach, nearestBeach, saveHomeBeach,
 } from "../beachDefault"
 import { BEACH_KEY } from "../profile"
 import { useSelectedBeach } from "../../hooks/useAppState"
@@ -71,5 +71,19 @@ describe("useSelectedBeach", () => {
     sessionStorage.clear()
     const next = renderHook(() => useSelectedBeach())
     expect(next.result.current[0]).toBe("pantai_lampuuk")
+  })
+})
+
+describe("a new home beach is shown (UAT 1.9, 8 Dec 2026)", () => {
+  it("wins over a beach picked by hand earlier in this visit, also after reload", () => {
+    localStorage.setItem(HOME_BEACH_KEY, "pantai_lampuuk")
+    sessionStorage.setItem(CHOSEN_THIS_VISIT_KEY, "1")
+    localStorage.setItem(BEACH_KEY, "pantai_lampuuk")
+    saveHomeBeach("pantai_lhoknga")
+    expect(localStorage.getItem(BEACH_KEY)).toBe("pantai_lhoknga")
+    expect(initialBeach(localStorage.getItem(BEACH_KEY))).toBe("pantai_lhoknga")
+    // Picking another beach by hand afterwards still works for this visit.
+    sessionStorage.setItem(CHOSEN_THIS_VISIT_KEY, "1")
+    expect(initialBeach("pantai_samas")).toBe("pantai_samas")
   })
 })

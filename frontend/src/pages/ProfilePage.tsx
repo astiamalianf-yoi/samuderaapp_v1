@@ -552,7 +552,8 @@ function Stepper({ id, label, unit, value, onChange, error, small, min, max, not
           className="w-14 h-14 rounded-xl bg-white border-2 border-gray-300 flex items-center justify-center"><Minus className="w-6 h-6" /></button>
         <input id={`in-${id}`} type="number" inputMode="numeric" min={min} max={max} value={value ?? ""}
           onChange={(e) => onChange(e.target.value === "" ? NaN : Number(e.target.value))}
-          onBlur={() => { if (Number.isFinite(value)) onChange(clamp(value!)) }}
+          // A typed value is kept as typed (no silent change on leaving the box): an impossible year,
+          // e.g. starting to fish before birth, is then marked red by validateAnswers and not saved (UAT 8.15).
           className={`${wide ? "w-28" : "w-24"} h-14 rounded-xl border-2 border-gray-300 text-center text-2xl font-bold`} />
         <button type="button" aria-label="Tambah" onClick={() => onChange(clamp(v + 1))}
           className="w-14 h-14 rounded-xl bg-white border-2 border-gray-300 flex items-center justify-center"><Plus className="w-6 h-6" /></button>

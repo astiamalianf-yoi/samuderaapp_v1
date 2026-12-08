@@ -79,6 +79,30 @@ describe("Daftar (Profil page)", () => {
   })
 })
 
+describe("Impossible years are refused, not changed (UAT 8.15, 8 Dec 2026)", () => {
+  it("a start year before the birth year stays as typed, is marked red and is not sent", async () => {
+    localStorage.setItem(HOME_BEACH_KEY, "pantai_lampuuk")
+    const fetchMock = vi.spyOn(globalThis, "fetch")
+    render(<MemoryRouter><ProfilePage /></MemoryRouter>)
+    fireEvent.change(screen.getByLabelText(/Nomor WhatsApp Anda/), { target: { value: "0812 3456 7890" } })
+    const birth = screen.getByLabelText("1. Tahun berapa Anda lahir?")
+    const start = screen.getByLabelText("2. Sejak tahun berapa Anda menjadi nelayan?")
+    fireEvent.change(birth, { target: { value: "1971" } })
+    fireEvent.blur(birth)
+    fireEvent.change(start, { target: { value: "1960" } })
+    fireEvent.blur(start)
+    expect((start as HTMLInputElement).value).toBe("1960")
+    fireEvent.click(screen.getByRole("button", { name: "Pemilik perahu" }))
+    fireEvent.click(screen.getByRole("button", { name: "Tidak" }))
+    fireEvent.click(screen.getByRole("button", { name: "Kurang dari 1 hari" }))
+    fireEvent.click(screen.getByRole("checkbox"))
+    fireEvent.click(screen.getByRole("button", { name: "Daftar" }))
+    expect(screen.getByText(/ditandai merah/)).toBeTruthy()
+    expect(document.getElementById("q-fishing_start_year")!.className).toContain("ring-red-500")
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
 describe("Masuk on another phone (30 Nov 2026)", () => {
   it("a registered number logs in with his saved beach and answers, without the form", async () => {
     const profile = { birth_year: 1980, fishing_start_year: 1998, lik_start_year: 1998, fishing_role: 1, head_of_community: 0, fishing_duration: 1,
