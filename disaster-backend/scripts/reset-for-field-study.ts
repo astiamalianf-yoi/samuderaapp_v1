@@ -11,8 +11,8 @@
  *  - refuses while the BMKG test switch is on (BMKG_SIM_ENABLED=true), unless --staging is given
  *  - saves a backup copy of the database first (data/backup-before-field-study-<time>.db)
  *  - empties every table filled by use: fishermen, their reports, the answers to the Beranda
- *    questions, incidents, held WhatsApp reports, class history, alerts and BMKG checks.
- *    The beach list is kept.
+ *    questions, incidents, held and logged WhatsApp messages, class history, alerts and BMKG checks.
+ *    The beach list is kept, and so is bmkg_warning_log (BMKG's own warning times, for the delay measure).
  *  - empties this stack's own Redis (samudra-redis): counts, active warnings, BMKG simulations,
  *    push subscriptions, queued WhatsApp messages. The .id app has its own Redis and is not touched.
  * The trust index then starts again from the Paper 2 survey baseline (Table 2), because it has no
@@ -38,6 +38,7 @@ const TABLES = [
 	"fisherman_class_history",
 	"incidents",
 	"wa_held",
+	"wa_messages",
 	"fisherman_reports",
 	"fisherman_devices",
 	"fishermen",
