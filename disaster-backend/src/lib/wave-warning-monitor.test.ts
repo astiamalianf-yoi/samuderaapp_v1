@@ -18,3 +18,22 @@ describe("BMKG high-wave warning sending", () => {
 		expect(buildWaveAlertEvent("pantai_lampuuk", W, AREA, W.validFrom, "SIAGA").decision.final_risk_level).toBe("EKSTREM");
 	});
 });
+
+import { withSim, type WaveInfo } from "./bmkg-waves";
+describe("UAT test switch for BMKG Maritim", () => {
+	const base: WaveInfo = { area: "P.A.05", areaName: "Perairan Aceh Besar - Meulaboh", height: 0.9, category: "Rendah", slotTime: 1000, windKt: 6, gustKt: 11, windFrom: "Barat",
+		issued: 0, station: "Stasiun", warning: null, warningPeriod: null, slots: [{ time: 1000, height: 0.9, category: "Rendah", windKt: 6, gustKt: 11, windFrom: "Barat" }] };
+	test("simulated waves, sea wind and a high-wave warning replace BMKG's for the current slot", () => {
+		const w = withSim(base, { waveHeight: 2.8, windKt: 20, gustKt: 28, warning: "Tinggi", startedAt: 500, expiresAt: 9000 });
+		expect(w.height).toBe(2.8);
+		expect(w.category).toBe("Tinggi");
+		expect(w.windKt).toBe(20);
+		expect(w.warning).toEqual({ category: "Tinggi", validFrom: 500, validUntil: 9000, synoptic: "SIMULASI UAT" });
+		expect(w.slots[0]).toMatchObject({ height: 2.8, windKt: 20, gustKt: 28 });
+	});
+	test("values not simulated stay BMKG's", () => {
+		const w = withSim(base, { warning: "Sedang", startedAt: 500, expiresAt: 9000 });
+		expect(w.height).toBe(0.9);
+		expect(w.warning?.category).toBe("Sedang");
+	});
+});

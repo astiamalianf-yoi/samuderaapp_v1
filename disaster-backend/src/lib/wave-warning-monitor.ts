@@ -107,7 +107,15 @@ export async function runWaveWarningCheck(deps: Deps = {}, now = Date.now()) {
 }
 
 let timer: ReturnType<typeof setInterval> | null = null;
+let monitorDeps: Deps | null = null;
+
+/** Runs one pass now (used by the UAT test switch so a simulated high-wave warning is sent at once). */
+export function triggerWaveWarningCheck() {
+	return runWaveWarningCheck(monitorDeps ?? {});
+}
+
 export function startWaveWarningMonitor(deps: Deps) {
+	monitorDeps = deps;
 	if (!BMKG_NOWCAST_ENABLED || timer) return;
 	const run = () =>
 		runWaveWarningCheck(deps)

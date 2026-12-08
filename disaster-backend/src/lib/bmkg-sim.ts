@@ -2,7 +2,9 @@
  * BMKG test switch (UAT only). Lets a tester simulate, for at most one hour:
  * - the forecast of one beach (wind speed, a rain forecast, or "no BMKG data"), and
  * - an official BMKG warning (peringatan dini) written as a CAP document with an area text and/or
- *   a polygon, so the backend and the app match it to beaches with the same rules as a real one.
+ *   a polygon, so the backend and the app match it to beaches with the same rules as a real one;
+ * - BMKG Maritim for one beach (8 Dec 2026): wave height, sea wind and gusts, and a high-wave warning
+ *   (Sedang, Tinggi, Sangat Tinggi, Ekstrem) in force until the simulation ends.
  *
  * Off unless BMKG_SIM_ENABLED=true; the control routes also need X-Research-Key. Every simulated
  * item is labelled "SIMULASI UAT" and expires after at most 60 minutes.
@@ -14,6 +16,33 @@ export const SIM_MAX_MINUTES = 60;
 
 const WEATHER_KEY = (beach: string) => `bmkg:sim:weather:${beach}`;
 const CAPS_KEY = "bmkg:sim:caps";
+const MARINE_KEY = (beach: string) => `bmkg:sim:marine:${beach}`;
+
+export type SimMarine = { waveHeight?: number; windKt?: number; gustKt?: number; warning?: string; startedAt: number; expiresAt: number };
+export const SIM_WAVE_CATEGORIES = ["Sedang", "Tinggi", "Sangat Tinggi", "Ekstrem"] as const;
+
+/** Adds to the beach's simulated sea values (values not given are kept); a new or changed warning starts now. */
+export async function setSimMarine(beach: string, m: Omit<SimMarine, "startedAt" | "expiresAt">, minutes?: number): Promise<SimMarine> {
+	const mins = clampMinutes(minutes);
+	const now = Date.now();
+	const prev = await getSimMarine(beach);
+	const given = Object.fromEntries(Object.entries(m).filter(([, v]) => v !== undefined)) as Partial<SimMarine>;
+	const merged = { ...(prev ?? {}), ...given };
+	const sameWarning = !!prev?.warning && prev.warning === merged.warning;
+	const value: SimMarine = { ...merged, startedAt: sameWarning ? prev!.startedAt : now, expiresAt: now + mins * 60_000 };
+	await redis.set(MARINE_KEY(beach), JSON.stringify(value), { EX: mins * 60 });
+	return value;
+}
+
+export async function getSimMarine(beach: string): Promise<SimMarine | null> {
+	if (!SIM_ENABLED()) return null;
+	try {
+		const raw = await redis.get(MARINE_KEY(beach));
+		return raw ? (JSON.parse(raw) as SimMarine) : null;
+	} catch {
+		return null;
+	}
+}
 
 export type SimWeather = { windSpeed?: number; forecast?: "clear" | "cloudy" | "rain"; unavailable?: boolean; expiresAt: number };
 export type SimWarning = {
@@ -104,6 +133,7 @@ export async function clearSims(beaches: string[]) {
 	await redis.del(CAPS_KEY);
 	for (const b of beaches) {
 		await redis.del(WEATHER_KEY(b));
+		await redis.del(MARINE_KEY(b));
 		await redis.del(`bmkg:data:${b}`);
 	}
 }

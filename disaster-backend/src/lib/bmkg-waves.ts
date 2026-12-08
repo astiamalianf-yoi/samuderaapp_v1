@@ -7,6 +7,7 @@
  * No key; BMKG updates the files about once a day, so they are kept for 30 minutes.
  */
 import { BMKG_MARINE_API_URL } from "../config";
+import { getSimMarine, type SimMarine } from "./bmkg-sim";
 
 /** BMKG sea area (perairan) of each beach. */
 export const BEACH_SEA_AREA: Record<string, string> = {
@@ -147,7 +148,30 @@ async function getJson<T>(path: string, now = Date.now()): Promise<T | null> {
 export async function getBeachWaves(beach: string, now = Date.now()): Promise<WaveInfo | null> {
 	const area = BEACH_SEA_AREA[beach];
 	if (!area) return null;
-	const [p, ww] = await Promise.all([getJson<Perairan>(`perairan/${area}.json`, now), getJson<WaveWarning>("wave-warning.json", now)]);
-	if (!p && !ww) return null;
-	return waveInfo(area, p, ww, now);
+	const [p, ww, sim] = await Promise.all([
+		getJson<Perairan>(`perairan/${area}.json`, now), getJson<WaveWarning>("wave-warning.json", now), getSimMarine(beach).catch(() => null),
+	]);
+	if (!p && !ww && !sim) return null;
+	const info = waveInfo(area, p, ww, now);
+	return sim ? withSim(info, sim) : info;
+}
+
+/** UAT test switch: simulated sea values replace BMKG Maritim's for the current slot (labelled in the station field). */
+export function withSim(info: WaveInfo, sim: SimMarine): WaveInfo {
+	const out: WaveInfo = { ...info, station: "SIMULASI UAT" };
+	if (sim.waveHeight != null) {
+		out.height = sim.waveHeight;
+		out.category = sim.waveHeight >= 6 ? "Ekstrem" : sim.waveHeight >= 4 ? "Sangat Tinggi" : sim.waveHeight >= 2.5 ? "Tinggi" : sim.waveHeight >= 1.25 ? "Sedang" : sim.waveHeight >= 0.5 ? "Rendah" : "Tenang";
+	}
+	if (sim.windKt != null) out.windKt = sim.windKt;
+	if (sim.gustKt != null) out.gustKt = sim.gustKt;
+	if (sim.warning) {
+		out.warning = { category: sim.warning, validFrom: sim.startedAt, validUntil: sim.expiresAt, synoptic: "SIMULASI UAT" };
+		out.warningPeriod = { validFrom: sim.startedAt, validUntil: sim.expiresAt, synoptic: "SIMULASI UAT" };
+	}
+	// The current slot of the Per jam list shows the same values.
+	if (out.slotTime != null) {
+		out.slots = out.slots.map((x) => (x.time === out.slotTime ? { ...x, height: out.height, category: out.category, windKt: out.windKt, gustKt: out.gustKt } : x));
+	}
+	return out;
 }

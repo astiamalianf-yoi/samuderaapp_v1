@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { ALLOWED_BEACH_LOCATIONS } from "../types";
 import { getBmkgData } from "../lib/bmkg-fetch";
 import { BEACH_AREA, capAppliesToBeach, parseCap, triggerNowcastCheck } from "../lib/bmkg-nowcast";
-import { addSimWarning, clearSims, getSimWeather, listSimWarnings, setSimWeather, SIM_ENABLED, simWarningCap } from "../lib/bmkg-sim";
+import { addSimWarning, clearSims, getSimMarine, getSimWeather, listSimWarnings, setSimMarine, setSimWeather, SIM_ENABLED, SIM_WAVE_CATEGORIES, simWarningCap } from "../lib/bmkg-sim";
 import { desc } from "drizzle-orm";
 import { initDb as getDb } from "../db";
 import { appEvents, bmkgSnapshots, waMessages, bmkgWarningLog, trustIndexHistory, warningLevelHistory, fishermanClassHistory, fishermanReports, fishermen, incidents, reportFollowups } from "../db/schema";
@@ -166,6 +166,7 @@ route.get("/research/incidents.csv", () =>
  * UAT test switch (BMKG_SIM_ENABLED=true and X-Research-Key):
  *   POST   /api/research/uat/bmkg          { beach, windSpeed?, forecast?: clear|cloudy|rain, unavailable?, minutes? }
  *   POST   /api/research/uat/bmkg/warning  { areaDesc?, polygon?, event?, headline?, description?, minutes? }
+ *   POST   /api/research/uat/bmkg/marine   { beach, waveHeight? (m), windKt?, gustKt?, warning?: Sedang|Tinggi|Sangat Tinggi|Ekstrem, minutes? }
  *   GET    /api/research/uat/bmkg          what is simulated now
  *   DELETE /api/research/uat/bmkg          end every simulation
  * Everything expires after at most 60 minutes.
@@ -201,13 +202,38 @@ route.post("/research/uat/bmkg/warning", async (c) => {
 	return c.json({ ok: true, warning: w, coversBeaches: beaches, broadcast: sent });
 });
 
+route.post("/research/uat/bmkg/marine", async (c) => {
+	const b = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+	const beach = String(b.beach ?? "");
+	const { BEACH_SEA_AREA, getBeachWaves } = await import("../lib/bmkg-waves");
+	if (!BEACH_SEA_AREA[beach]) return c.json({ ok: false, error: "beach has no BMKG sea area" }, 400);
+	const num = (k: string, max: number) => {
+		if (b[k] === undefined) return undefined;
+		const v = Number(b[k]);
+		return v >= 0 && v <= max ? v : NaN;
+	};
+	const waveHeight = num("waveHeight", 20), windKt = num("windKt", 150), gustKt = num("gustKt", 200);
+	if ([waveHeight, windKt, gustKt].some((v) => Number.isNaN(v))) return c.json({ ok: false, error: "waveHeight 0-20 m, windKt 0-150, gustKt 0-200" }, 400);
+	const warning = b.warning === undefined ? undefined : String(b.warning);
+	if (warning !== undefined && !(SIM_WAVE_CATEGORIES as readonly string[]).includes(warning)) return c.json({ ok: false, error: `warning must be one of ${SIM_WAVE_CATEGORIES.join(", ")}` }, 400);
+	const sim = await setSimMarine(beach, { waveHeight, windKt, gustKt, warning }, Number(b.minutes) || undefined);
+	// As the monitor does every few minutes: a high-wave warning Tinggi or higher is sent at once.
+	const { triggerWaveWarningCheck } = await import("../lib/wave-warning-monitor");
+	const sent = await triggerWaveWarningCheck().catch(() => null);
+	void import("../lib/warning-history").then((m) => m.noteWarningChange()).catch(() => undefined);
+	return c.json({ ok: true, beach, sim, waves: await getBeachWaves(beach), broadcast: sent });
+});
+
 route.get("/research/uat/bmkg", async (c) => {
 	const weather: Record<string, unknown> = {};
+	const marine: Record<string, unknown> = {};
 	for (const beach of ALLOWED_BEACH_LOCATIONS) {
 		const s = await getSimWeather(beach);
 		if (s) weather[beach] = s;
+		const m = await getSimMarine(beach);
+		if (m) marine[beach] = m;
 	}
-	return c.json({ ok: true, weather, warnings: await listSimWarnings() });
+	return c.json({ ok: true, weather, marine, warnings: await listSimWarnings() });
 });
 
 route.delete("/research/uat/bmkg", async (c) => {
