@@ -211,7 +211,7 @@ export function buildWarningMessage(p: WarningMessageInput): string[][] {
 				src: "land", hazard: 0, level: fcLevel, source: "prakiraan BMKG",
 				long: `${s ? "ANGIN KENCANG" : "ANGIN CUKUP KENCANG"}${w}`, short: s ? "ANGIN KENCANG" : "ANGIN CUKUP KENCANG",
 				phrase: `BMKG memperkirakan angin${wind != null ? ` ±${wind} km/jam` : " kencang"} di ${short}${fcWin}`,
-				juga: `angin ${s ? "kencang" : "cukup kencang"}${w}${s ? "" : ", waspada"}`,
+				juga: `angin ${s ? "kencang" : "cukup kencang"}${w}`, // no level word (10 Dec 2026)
 				impact: `angin${wind != null ? ` ±${wind} km/jam` : " kencang"}`,
 			});
 		} else {
@@ -232,7 +232,7 @@ export function buildWarningMessage(p: WarningMessageInput): string[][] {
 				src: "sea", hazard: 0, level: sw, source: "prakiraan BMKG Maritim",
 				long: `${s ? "ANGIN KENCANG" : "ANGIN CUKUP KENCANG"} DI LAUT${inner ? ` (${inner})` : ""}`, short: `${s ? "ANGIN KENCANG" : "ANGIN CUKUP KENCANG"} DI LAUT`,
 				phrase: `BMKG Maritim memperkirakan angin${km != null ? ` ±${km} km/jam` : " kencang"}${gust ? ` (${gust})` : ""} di ${marine.areaName}${fcWin}`,
-				juga: `angin ${s ? "kencang" : "cukup kencang"} di laut${km != null ? ` (±${km} km/jam)` : ""}${s ? "" : ", waspada"}`,
+				juga: `angin ${s ? "kencang" : "cukup kencang"} di laut${km != null ? ` (±${km} km/jam)` : ""}`,
 				impact: `angin${km != null ? ` ±${km} km/jam` : " kencang"}`,
 			});
 		}
