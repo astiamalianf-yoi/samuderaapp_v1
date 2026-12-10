@@ -20,3 +20,13 @@ describe("likRiskLevel", () => {
 		expect(likRiskLevel({ ...base, community_characteristics: "Low Actionable" }, false)).toBe("NORMAL");
 	});
 });
+
+describe("likRiskLevel without lik_risk_level (2 Dec 2026)", () => {
+	test("uses the trust tier, never Actionable/Inaction", () => {
+		const low = { community_characteristics: "Actionable", warning_strategy: { trust_tier: "Low" } } as never;
+		const high = { community_characteristics: "Actionable", signs: [{ trust_tier: "Low" }, { trust_tier: "High" }] } as never;
+		expect(likRiskLevel(low, false)).toBe("WASPADA");
+		expect(likRiskLevel(high, true)).toBe("SIAGA");
+		expect(likRiskLevel({ lik_risk_level: "WASPADA" } as never, true)).toBe("WASPADA");
+	});
+});

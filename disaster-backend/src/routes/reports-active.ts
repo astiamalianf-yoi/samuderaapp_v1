@@ -3,6 +3,7 @@ import { redis } from "../lib/redis";
 import { getActiveWarning } from "../lib/crowdsource";
 import { REPORT_WINDOW_MS, REPORT_THRESHOLD } from "../config";
 import { ALLOWED_BEACH_LOCATIONS } from "../types";
+import { lastChangeAt } from "../lib/warning-history";
 
 const route = new Hono();
 
@@ -51,6 +52,8 @@ route.get("/reports/active", async (c) => {
 		threshold: REPORT_THRESHOLD,
 		counts,
 		active_warning: activeWarning,
+		// When SAMUDRA last changed this beach's card ("Diperbarui 13.20 WIB" on the card).
+		changed_at: lastChangeAt(beachLocation),
 	});
 });
 

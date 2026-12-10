@@ -4,6 +4,9 @@ export const ALLOWED_BEACH_LOCATIONS = [
 	"pantai_ulee_lheue",
 	"pantai_depok",
 	"pantai_samas",
+	"pantai_pangandaran",
+	"pantai_batu_karas",
+	"pantai_bojongsalawe",
 ] as const;
 
 export type BeachLocation = (typeof ALLOWED_BEACH_LOCATIONS)[number];
@@ -13,6 +16,8 @@ export type PredictionInput = {
 	beach_location: BeachLocation;
 	clientReportId?: string;
 	createdAtClient?: number;
+	/** Anonymous id kept on the phone, so repeated reports from one phone are recognised. */
+	deviceId?: string;
 	_experimentId?: string;
 	is_active_warning?: boolean;
 	active_warning?: string[];
@@ -83,6 +88,9 @@ export type WarningStrategy = {
 	behavioral_class: 0 | 1;
 	behavioral_label: "Actionable" | "Inaction";
 	behavioral_source: "random_forest" | "beach_profile";
+	/** Registered fisherman: the sign with his highest probability of acting decides the class. */
+	deciding_sign?: string | null;
+	deciding_probability?: number | null;
 };
 
 /**
@@ -92,6 +100,12 @@ export type WarningStrategy = {
  */
 export function likRiskLevel(result: MlResult, isMultisign: boolean): string {
 	if (result.lik_risk_level) return result.lik_risk_level;
+	// No level in the answer: the trust tier decides it (Warning Strategy Matrix: High -> SIAGA, Low -> WASPADA),
+	// never Actionable/Inaction, which is the fisherman's class, not a level (2 Dec 2026).
+	const r = result as MlResult & { warning_strategy?: { trust_tier?: string } | null; signs?: { trust_tier?: string }[] };
+	const tier = r.warning_strategy?.trust_tier ?? (r.signs?.some((s) => s.trust_tier === "High") ? "High" : r.signs?.length ? "Low" : undefined);
+	if (tier === "High") return "SIAGA";
+	if (tier === "Low") return "WASPADA";
 	if (result.community_characteristics === "Actionable") return isMultisign ? "SIAGA" : "WASPADA";
 	return "NORMAL";
 }

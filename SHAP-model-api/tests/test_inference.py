@@ -31,6 +31,15 @@ class TestTrustTiers:
         assert tiers["Wn-1"] == ("High", True)
         assert tiers["Wn-10"] == ("Low", False)
 
+    def test_live_trust_tiers_from_backend_are_used(self, engine):
+        # Re-estimated Trust Index (app data): Wn-13 moved up, Wn-7 moved down, Wn-10 now ranked.
+        tiers = {"high": ["Wn-3", "Wn-8", "Wn-1", "Wn-2", "Wn-13"], "low": ["Wn-7", "Wn-10"]}
+        r = engine.predict({"lik_codes": ["wn-13", "wn-7", "wn-10"], "active_warning": [],
+                            "rules": engine.beach_rules["pantai_lampuuk"], "fisherman_profile": None,
+                            "trust_tiers": tiers})
+        got = {s["code"]: (s["trust_tier"], s["ranked"]) for s in r["signs"]}
+        assert got == {"Wn-7": ("Low", True), "Wn-10": ("Low", True), "Wn-13": ("High", True)}
+
     def test_unknown_codes_are_dropped(self, engine):
         assert run(engine, ["wn-99", "xx", "wn-3"])["triggered_lik_codes"] == ["Wn-3"]
 
@@ -94,7 +103,7 @@ class TestWarningStrategyMatrix:
         ("wn-3", SAFE_PROFILE, "STANDARD", "SIAGA"),
         ("wn-3", UNSAFE_PROFILE, "EXTRA_WARNING", "SIAGA"),
         ("wn-5", SAFE_PROFILE, "ENHANCED_MONITORING", "WASPADA"),
-        ("wn-5", UNSAFE_PROFILE, "MAXIMUM_ALERT", "SIAGA"),
+        ("wn-5", UNSAFE_PROFILE, "MAXIMUM_ALERT", "WASPADA"),
     ])
     def test_four_cells(self, engine, code, profile, strategy, level):
         r = run(engine, [code], profile=profile)
@@ -106,6 +115,23 @@ class TestWarningStrategyMatrix:
         r = run(engine, ["wn-3", "wn-5"], profile=SAFE_PROFILE)
         assert r["warning_strategy"]["trust_tier"] == "High"
         assert r["warning_strategy"]["code"] == "STANDARD"
+
+    @pytest.mark.parametrize("p1,p2,cls,deciding", [
+        (0.67, 0.35, 1, "Wn-1"),   # 30 Nov 2026 UAT: Awan turun 67%, Awan bergumpal 35% -> Standard
+        (0.40, 0.62, 1, "Wn-2"),
+        (0.55, 0.18, 0, "Wn-1"),   # both below .60 -> Extra Warning
+    ])
+    def test_mixed_class_same_tier_uses_highest_probability(self, engine, monkeypatch, p1, p2, cls, deciding):
+        # Two High signs: the sign with the highest probability of acting decides the class
+        # (Warning Strategy Matrix, 30 Nov 2026).
+        probs = {"Wn-1": p1, "Wn-2": p2}
+        monkeypatch.setattr(engine, "predict_proba_for_sign", lambda feats, sign: probs[sign])
+        r = run(engine, ["wn-1", "wn-2"], profile=SAFE_PROFILE)
+        ws = r["warning_strategy"]
+        assert ws["trust_tier"] == "High"
+        assert ws["deciding_sign"] == deciding
+        assert ws["behavioral_class"] == cls
+        assert ws["code"] == ("STANDARD" if cls == 1 else "EXTRA_WARNING")
 
     def test_inaction_action_guide_is_protective(self, engine):
         # Wn-2's most frequent response is "be cautious"; the action guide must still be protective.
@@ -155,3 +181,57 @@ class TestContributions:
         assert w == sorted(w, reverse=True)
         assert abs(sum(w) - 1.0) < 0.02
         assert len(out["community_profile"]["factors"]) == 5
+
+
+# --- West Java beaches without a location model (cautious fallback) -------------------------
+
+def test_new_west_java_beaches_are_supported_and_cautious():
+    from src.engine.inference_engine import InferenceEngine, NO_MODEL_BEACHES
+    eng = InferenceEngine()
+    for slug in NO_MODEL_BEACHES:
+        rules = eng.beach_rules[slug]
+        # even an "actionable" profile does not use the Aceh Random Forest here
+        beh = eng.behavioral_class("Wn-3", {"age": 40}, rules)
+        assert beh == {"class": 0, "probability": None, "threshold": None, "source": "no_location_model"}
+        out = eng.predict({"lik_codes": ["Wn-3"], "beach_location": slug, "rules": rules})
+        assert out["warning_strategy"]["code"] == "EXTRA_WARNING"
+        out = eng.predict({"lik_codes": ["Wn-4"], "beach_location": slug, "rules": rules})
+        assert out["warning_strategy"]["code"] == "MAXIMUM_ALERT"
+        expl = eng.compute_contributions(out, rules, slug)
+        assert expl["community_profile"]["overall"] == "Unknown"
+
+
+class TestCommunityMajority:
+    """Beach alert (WhatsApp group): class by majority of the beach's registered fishermen."""
+
+    def pred(self, engine, codes, community, beach="pantai_lampuuk", profile=None):
+        return engine.predict({"lik_codes": codes, "active_warning": [], "rules": engine.beach_rules[beach],
+                               "fisherman_profile": profile, "community_classes": community})
+
+    def test_majority_inaction_turns_the_group_warning_to_inaction(self, engine):
+        # Survey profile of Lampuuk is Actionable (STANDARD for a High sign) ...
+        assert run(engine, ["wn-3"])["warning_strategy"]["code"] == "STANDARD"
+        # ... most registered fishermen are Inaction for Wn-3 -> Extra Warning for the group.
+        r = self.pred(engine, ["wn-3"], {"Wn-3": 0})
+        assert r["warning_strategy"]["code"] == "EXTRA_WARNING"
+        assert r["warning_strategy"]["behavioral_source"] == "community_majority"
+        r = self.pred(engine, ["wn-5"], {"wn-5": 0})
+        assert r["warning_strategy"]["code"] == "MAXIMUM_ALERT"
+
+    def test_majority_actionable_keeps_actionable(self, engine):
+        r = self.pred(engine, ["wn-3"], {"Wn-3": 1})
+        assert r["warning_strategy"]["code"] == "STANDARD"
+        assert r["warning_strategy"]["behavioral_source"] == "community_majority"
+
+    def test_sign_without_majority_falls_back_to_survey_profile(self, engine):
+        r = self.pred(engine, ["wn-3"], {"Wn-8": 0})
+        assert r["warning_strategy"]["code"] == "STANDARD"
+        assert r["warning_strategy"]["behavioral_source"] == "beach_profile"
+
+    def test_personal_profile_still_wins(self, engine):
+        r = self.pred(engine, ["wn-3"], {"Wn-3": 0}, profile=SAFE_PROFILE)
+        assert r["warning_strategy"]["behavioral_source"] == "random_forest"
+
+    def test_beach_without_local_model_is_unchanged(self, engine):
+        r = self.pred(engine, ["wn-3"], {"Wn-3": 1}, beach="pantai_pangandaran")
+        assert r["warning_strategy"]["code"] == "EXTRA_WARNING"
