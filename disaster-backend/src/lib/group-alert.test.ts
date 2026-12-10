@@ -36,20 +36,20 @@ const SI = { level: "SIAGA" as const, high: true, inaction: true };
 describe("agreed wording, rows 1–15", () => {
 	test("row 1 AMAN (app)", () => {
 		const m = msg(null, "none", "NORMAL", "app", true);
-		expect(m).toContain("STATUS LAUT HARI INI\nLokasi: Pantai Lampuuk\n🟢 ✓ AMAN");
+		expect(m).toContain("STATUS LAUT HARI INI\nLokasi: Pantai Lampuuk\n🟢 AMAN");
 		expect(m).toContain("Untuk Anda: boleh melaut. Cuaca bisa berubah");
 		expect(m).toContain("Lihat tanda bahaya? Tekan Lapor.");
 	});
 	test("row 2 BMKG forecast WASPADA", () => {
 		const m = msg(null, "fcW", "WASPADA", "app");
-		expect(m).toContain("🟡 ! WASPADA · ANGIN CUKUP KENCANG (±35 km/jam)");
+		expect(m).toContain("🟡 WASPADA · ANGIN CUKUP KENCANG (±35 km/jam)");
 		expect(m).toContain("Sumber: prakiraan BMKG (belum ada laporan dari nelayan)");
 		expect(m).toContain("Sebelum berangkat: cek kapal dan mesin, sesuaikan alat tangkap");
 		expect(m).not.toContain("Pesan AMAN");
 	});
 	test("row 3 official BMKG warning only", () => {
 		const m = msg(null, "cap", "SIAGA");
-		expect(m).toContain("🟠 !! SIAGA · ANGIN KENCANG\nSumber: peringatan dini BMKG (resmi)\n🕒 Mulai 08.00 · berlaku sampai 15.00 WIB\n");
+		expect(m).toContain("🟠 SIAGA · ANGIN KENCANG\nSumber: peringatan dini BMKG (resmi)\n🕒 Mulai 08.00 · berlaku sampai 15.00 WIB\n");
 		expect(m).toContain("petir berbahaya di laut terbuka");
 		expect(m).toContain("Di darat: tunda melaut sampai 15.00 WIB. Ikat perahu dan amankan alat tangkap.");
 		expect(m).toContain("Di laut: tarik alat tangkap, segera kembali ke darat.");
@@ -59,7 +59,7 @@ describe("agreed wording, rows 1–15", () => {
 	});
 	test("row 4 WASPADA actionable, sign only", () => {
 		const m = msg(WA, "none", "WASPADA");
-		expect(m).toContain("🟡 ! WASPADA · TANDA ANGIN KENCANG\nSumber: tanda angin kencang dari 1 nelayan Lampuuk\n");
+		expect(m).toContain("🟡 WASPADA · TANDA ANGIN KENCANG\nSumber: tanda angin kencang dari 1 nelayan Lampuuk\n");
 		expect(m).not.toContain("terpercaya");
 		expect(m).toContain("nelayan melihat ada kilat, tanda alam yang biasanya muncul sebelum angin kencang.\nBMKG: tidak ada peringatan.");
 		expect(m).toContain("Dampak untuk perahu: angin kencang diperkirakan datang.");
@@ -75,7 +75,7 @@ describe("agreed wording, rows 1–15", () => {
 	});
 	test("row 6 WASPADA actionable + forecast SIAGA", () => {
 		const m = msg(WA, "fcS", "SIAGA");
-		expect(m).toContain("🟠 !! SIAGA · ANGIN KENCANG (±50 km/jam)\nSumber: prakiraan BMKG + tanda angin kencang dari 1 nelayan Lampuuk");
+		expect(m).toContain("🟠 SIAGA · ANGIN KENCANG (±50 km/jam)\nSumber: prakiraan BMKG + tanda angin kencang dari 1 nelayan Lampuuk");
 		expect(m).toContain("Prakiraan BMKG sejalan dengan tanda alam nelayan.");
 		expect(m).toContain("ℹ️ Level SIAGA karena prakiraan angin kencang BMKG.");
 	});
@@ -94,13 +94,13 @@ describe("agreed wording, rows 1–15", () => {
 	});
 	test("rows 10–11 SIAGA actionable, trusted sign", () => {
 		const m = msg(SA, "none", "SIAGA");
-		expect(m).toContain("🟠 !! SIAGA · TANDA ANGIN KENCANG\nSumber: tanda angin kencang dari 1 nelayan Lampuuk (tanda alam terpercaya)");
+		expect(m).toContain("🟠 SIAGA · TANDA ANGIN KENCANG\nSumber: tanda angin kencang dari 1 nelayan Lampuuk (tanda alam terpercaya)");
 		expect(m).toContain("Di darat: tunda melaut sampai 09.00 WIB.");
 		expect(msg(SA, "fcS", "SIAGA")).not.toContain("ℹ️");
 	});
 	test("row 12 BAHAYA actionable", () => {
 		const m = msg(SA, "cap", "EKSTREM", "app", true);
-		expect(m).toContain("🔴 ✕ BAHAYA · ANGIN KENCANG\nSumber: peringatan dini BMKG (resmi) + tanda angin kencang dari 1 nelayan Lampuuk (tanda alam terpercaya)");
+		expect(m).toContain("🔴 BAHAYA · ANGIN KENCANG\nSumber: peringatan dini BMKG (resmi) + tanda angin kencang dari 1 nelayan Lampuuk (tanda alam terpercaya)");
 		expect(m).toContain("Untuk Anda: jangan melaut sampai 15.00 WIB. Ikat perahu dengan kuat");
 		expect(m).toContain("Di laut: kembali ke darat SEKARANG. Bila tidak bisa, kabari posisi Anda kepada rekan lainnya.");
 		expect(m).toContain('Dalam bahaya di laut? Tekan Minta bantuan, lokasi GPS Anda ikut terkirim.');
@@ -128,7 +128,7 @@ describe("agreed wording, rows 1–15", () => {
 		const blocks = buildWarningMessage({ beach: "Pantai Lampuuk", final: "SIAGA", channel: "wa", now: NOW, reportUrl: URL_, lik: null,
 			bmkg: { official: { event: "Hujan lebat, petir dan angin kencang", effective: t(8, 0), expires: t(15, 0) }, forecastLevel: "NORMAL" } });
 		const m = toWhatsAppText(blocks);
-		expect(m).toContain("*STATUS LAUT HARI INI*\nLokasi: Pantai Lampuuk\n🟠 !! *SIAGA · ANGIN KENCANG*\nSumber: peringatan dini BMKG (resmi)\n🕒 Mulai 08.00 · berlaku sampai 15.00 WIB\n");
+		expect(m).toContain("*STATUS LAUT HARI INI*\nLokasi: Pantai Lampuuk\n🟠 *SIAGA · ANGIN KENCANG*\nSumber: peringatan dini BMKG (resmi)\n🕒 Mulai 08.00 · berlaku sampai 15.00 WIB\n");
 		expect(m).toContain("*Apa yang terjadi:*");
 		expect(m).toContain("*Dampak untuk perahu:*");
 		expect(m).toContain("*Di darat:* tunda melaut sampai 15.00 WIB.");
@@ -137,7 +137,7 @@ describe("agreed wording, rows 1–15", () => {
 	});
 	test("AMAN message when a warning ends", () => {
 		expect(formatAllClear("Pantai Lampuuk", "SIAGA", t(9, 0))).toBe(
-			"*STATUS LAUT HARI INI*\nLokasi: Pantai Lampuuk\n🟢 ✓ *AMAN - Peringatan SIAGA angin kencang sudah berakhir*\n" +
+			"*STATUS LAUT HARI INI*\nLokasi: Pantai Lampuuk\n🟢 *AMAN - Peringatan SIAGA angin kencang sudah berakhir*\n" +
 			"Sumber: SAMUDRA (tidak ada laporan baru) + BMKG\n🕒 Berakhir 09.00 WIB\n" +
 			"Boleh melaut. Cuaca bisa berubah, tetap amati tanda alam dan laporkan bila melihat tanda bahaya.");
 	});
@@ -147,7 +147,7 @@ describe("group message from the beach state", () => {
 	test("MAXIMUM_ALERT (low trust, inaction) uses the WASPADA checklist; sign names, not codes", () => {
 		const m = noBold(formatGroupAlert({ beachLocation: "pantai_lhoknga", codes: ["Wn-9"], likLevel: "WASPADA", finalLevel: "WASPADA",
 			strategyCode: "MAXIMUM_ALERT", reporterCount: 1, startedAt: t(8, 0), endsAt: t(9, 0), now: NOW }));
-		expect(m).toContain("Lokasi: Pantai Lhoknga\n🟡 ! WASPADA · TANDA ANGIN KENCANG\nSumber: tanda angin kencang dari 1 nelayan Lhoknga\n");
+		expect(m).toContain("Lokasi: Pantai Lhoknga\n🟡 WASPADA · TANDA ANGIN KENCANG\nSumber: tanda angin kencang dari 1 nelayan Lhoknga\n");
 		expect(m).toContain("Lakukan sekarang, jangan hanya berhati-hati:");
 		expect(m).not.toMatch(/Wn-9|pantai_lhoknga/);
 	});
@@ -159,7 +159,7 @@ describe("group message from the beach state", () => {
 	test("STANDARD + official BMKG: BAHAYA with the trusted label", () => {
 		const m = noBold(formatGroupAlert({ beachLocation: "pantai_lampuuk", codes: ["Wn-3"], likLevel: "SIAGA", finalLevel: "EKSTREM",
 			strategyCode: "STANDARD", bmkgWarnings: [OFFICIAL], reporterCount: 2, startedAt: t(8, 0), endsAt: t(15, 0), now: NOW }));
-		expect(m).toContain("🔴 ✕ BAHAYA · ANGIN KENCANG\nSumber: peringatan dini BMKG (resmi) + tanda angin kencang dari 2 nelayan Lampuuk (tanda alam terpercaya)");
+		expect(m).toContain("🔴 BAHAYA · ANGIN KENCANG\nSumber: peringatan dini BMKG (resmi) + tanda angin kencang dari 2 nelayan Lampuuk (tanda alam terpercaya)");
 		expect(m).toContain("Nelayan juga melihat kilat muncul di salah satu sisi langit ataupun saling berbalas antara dua sisi.");
 	});
 });

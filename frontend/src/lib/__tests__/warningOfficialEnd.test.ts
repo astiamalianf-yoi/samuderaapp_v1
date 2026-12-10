@@ -16,13 +16,13 @@ describe("official BMKG warning ends before the fishermen's warning", () => {
   it("BAHAYA (rows 12/15) is valid until the BMKG warning ends", () => {
     const [b1, b2] = card(true)
     // Rain-only BMKG warning + fishermen at SIAGA: both hazards in the heading (H17 rule, 8 Dec 2026).
-    expect(b1[2]).toBe("🔴 ✕ BAHAYA · ANGIN KENCANG, HUJAN LEBAT DAN PETIR")
+    expect(b1[2]).toBe("🔴 BAHAYA · ANGIN KENCANG, HUJAN LEBAT DAN PETIR")
     expect(b1[4]).toBe("Mulai 14.59 · berlaku sampai 17.30 WIB")
     expect(b2).toContain("Untuk Anda: jangan melaut sampai 17.30 WIB. Ikat perahu dengan kuat dan amankan alat tangkap.")
   })
   it("after 17.30 the card is row 18: SIAGA from the sign and the forecast until 18.00", () => {
     const [b1, b2] = card(false)
-    expect(b1[2]).toBe("🟠 !! SIAGA · TANDA ANGIN KENCANG")
+    expect(b1[2]).toBe("🟠 SIAGA · TANDA ANGIN KENCANG")
     expect(b1[3]).toBe("Sumber: prakiraan BMKG + tanda angin kencang dari 1 nelayan Lampuuk (tanda alam terpercaya)")
     expect(b1[4]).toBe("Mulai 14.59 · berlaku sampai 18.00 WIB")
     expect(b2).toContain("Untuk Anda: tunda melaut sampai 18.00 WIB. Ikat perahu dan amankan alat tangkap.")

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react"
-import { LEVEL_FILL, LEVEL_MARK, LevelBadge, stripLevelPrefix } from "../components/LevelBadge"
 import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet"
 import L from "leaflet"
 import "leaflet/dist/leaflet.css"
@@ -36,12 +35,11 @@ const REGIONS = [
   { label: "Jawa Barat", center: [-7.72, 108.57] as [number, number], zoom: 11 },
 ]
 
-// Same colours and black symbols as the card badge (10 Dec 2026), readable without colour.
-const COLOR: Record<RiskLevel, string> = LEVEL_FILL
+const COLOR: Record<RiskLevel, string> = { NORMAL: "#059669", WASPADA: "#f59e0b", SIAGA: "#ea580c", EKSTREM: "#b91c1c" }
 
 function icon(level: RiskLevel) {
   return L.divIcon({
-    html: `<div style="width:40px;height:40px;border-radius:50%;background:${COLOR[level]};border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:#000;font-size:20px;font-weight:900;letter-spacing:-1px">${LEVEL_MARK[level]}</div>`,
+    html: `<div style="width:40px;height:40px;border-radius:50%;background:${COLOR[level]};border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;font-weight:900">${level === "NORMAL" ? "✓" : "!"}</div>`,
     iconSize: [40, 40],
     iconAnchor: [20, 20],
     className: "",
@@ -151,7 +149,7 @@ export function MapPage() {
         </div>
         <div className="absolute bottom-3 left-3 z-[500] rounded-xl bg-white/95 shadow p-2 text-sm space-y-1">
           {(Object.keys(COLOR) as RiskLevel[]).map((l) => (
-            <p key={l} className="flex items-center gap-2"><LevelBadge level={l} size={20} />{LEVELS[l].label}</p>
+            <p key={l} className="flex items-center gap-2"><span className="w-4 h-4 rounded-full" style={{ background: COLOR[l] }} />{LEVELS[l].label}</p>
           ))}
         </div>
         <MapContainer center={startRegion.center} zoom={startRegion.zoom} ref={mapRef} style={{ height: "100%", width: "100%" }}>
@@ -179,9 +177,7 @@ export function MapPage() {
                 <Popup autoPanPaddingTopLeft={[12, 76]} autoPanPaddingBottomRight={[12, 24]}>
                   <div className="text-base space-y-1 min-w-[220px]" data-testid="map-popup">
                     <p className="font-bold text-lg">{b.label}</p>
-                    <p className="font-extrabold">
-                      {stripLevelPrefix(head[0]) != null ? <><LevelBadge level={lvl} size={22} /> {stripLevelPrefix(head[0])}</> : head[0]}
-                    </p>
+                    <p className="font-extrabold">{head[0]}</p>
                     {head.slice(1).map((l) => <p key={l} className="text-sm">{l}</p>)}
                     {st?.lik && (
                       <p className="text-sm">Tanda alam: {st.lik.codes.map((c) => getSign(c)?.short ?? c).join(", ")}</p>

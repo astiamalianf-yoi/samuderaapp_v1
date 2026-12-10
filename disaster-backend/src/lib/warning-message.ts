@@ -111,16 +111,11 @@ export const WAVE_RANGE: Record<string, string> = {
 };
 
 const RANK: Record<MsgLevel, number> = { NORMAL: 0, WASPADA: 1, SIAGA: 2, EKSTREM: 3 };
-/**
- * Coloured circle + a black symbol, for readers who cannot tell the colours apart (10 Dec 2026):
- * ✓ AMAN · ! WASPADA · !! SIAGA · ✕ BAHAYA. The app draws the symbol inside the circle.
- */
-export const LEVEL_SYMBOL: Record<MsgLevel, string> = { NORMAL: "✓", WASPADA: "!", SIAGA: "!!", EKSTREM: "✕" };
 const HEAD: Record<MsgLevel, { emoji: string; label: string }> = {
-	NORMAL: { emoji: "🟢 ✓", label: "AMAN" },
-	WASPADA: { emoji: "🟡 !", label: "WASPADA" },
-	SIAGA: { emoji: "🟠 !!", label: "SIAGA" },
-	EKSTREM: { emoji: "🔴 ✕", label: "BAHAYA" },
+	NORMAL: { emoji: "🟢", label: "AMAN" },
+	WASPADA: { emoji: "🟡", label: "WASPADA" },
+	SIAGA: { emoji: "🟠", label: "SIAGA" },
+	EKSTREM: { emoji: "🔴", label: "BAHAYA" },
 };
 
 export const levelLabel = (l: MsgLevel) => HEAD[l].label;
@@ -495,7 +490,7 @@ export function formatAllClear(beach: string, ended: MsgLevel, endedAt: number, 
 	return [
 		"*STATUS LAUT HARI INI*",
 		`Lokasi: ${beach}`,
-		`🟢 ✓ *AMAN - Peringatan ${levelLabel(ended)} ${hazard} sudah berakhir*`,
+		`🟢 *AMAN - Peringatan ${levelLabel(ended)} ${hazard} sudah berakhir*`,
 		"Sumber: SAMUDRA (tidak ada laporan baru) + BMKG",
 		`🕒 Berakhir ${timeWib(endedAt)} WIB`,
 		"Boleh melaut. Cuaca bisa berubah, tetap amati tanda alam dan laporkan bila melihat tanda bahaya.",
