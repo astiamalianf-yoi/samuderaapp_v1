@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { LevelBadge, stripLevelPrefix } from "./LevelBadge"
 import { WarningSeen, trackEvent } from "../lib/engagement"
 import { Link } from "react-router-dom"
 import { ChevronDown, RefreshCw, UserRound } from "lucide-react"
@@ -153,7 +154,11 @@ export function WarningStatusCard({ beach, bmkg = null, weatherAlerts = [], wave
         )}
       </div>
       <p className="text-base mt-1">{head[1]}</p>
-      <p className="text-2xl font-black mt-1 leading-tight"><Rich text={head[2]} /></p>
+      <p className="text-2xl font-black mt-1 leading-tight">
+        {stripLevelPrefix(head[2]) != null
+          ? <><LevelBadge level={level} /> <Rich text={stripLevelPrefix(head[2]) as string} /></>
+          : <Rich text={head[2]} />}
+      </p>
       {head.slice(3).map((l) => <p key={l} className="text-base mt-1"><Rich text={l} /></p>)}
 
       {rest.map((b, i) => b.length > 0 && (

@@ -50,13 +50,13 @@ describe("final card when hazards meet", () => {
 	});
 	test("H3 sea wind WASPADA", () => {
 		const m = card("WASPADA", { period, marine: { areaName: AREA, windKt: 20, gustKt: 28 } });
-		expect(m).toContain("🟡 *WASPADA · ANGIN CUKUP KENCANG DI LAUT (±37 km/jam, hembusan 28 knot)*");
+		expect(m).toContain("🟡 ! *WASPADA · ANGIN CUKUP KENCANG DI LAUT (±37 km/jam, hembusan 28 knot)*");
 		expect(m).toContain("Sumber: prakiraan BMKG Maritim\n");
 		expect(m).toContain("BMKG Maritim memperkirakan angin ±37 km/jam (hembusan 28 knot) di Perairan Aceh Besar - Meulaboh pada 15.00–18.00 WIB.");
 	});
 	test("H5 high-wave warning Tinggi: SIAGA, sent, valid until the warning ends", () => {
 		const m = card("SIAGA", { marine: { areaName: AREA, warning: ww("Tinggi") } });
-		expect(m).toContain("🟠 *SIAGA · GELOMBANG TINGGI (2,5–4 m)*");
+		expect(m).toContain("🟠 !! *SIAGA · GELOMBANG TINGGI (2,5–4 m)*");
 		expect(m).toContain("Sumber: peringatan gelombang tinggi BMKG\n🕒 Berlaku sampai 10 Des 07.00 WIB");
 		expect(m).toContain("BMKG memperingatkan gelombang 2,5–4 m di Perairan Aceh Besar - Meulaboh sampai 10 Des 07.00 WIB.");
 		expect(m).toContain("tunda melaut sampai 10 Des 07.00 WIB");
@@ -64,7 +64,7 @@ describe("final card when hazards meet", () => {
 	});
 	test("H5 high-wave warning Sedang: WASPADA, not sent (no AMAN line)", () => {
 		const m = card("WASPADA", { marine: { areaName: AREA, warning: ww("Sedang") } });
-		expect(m).toContain("🟡 *WASPADA · GELOMBANG SEDANG (1,25–2,5 m)*");
+		expect(m).toContain("🟡 ! *WASPADA · GELOMBANG SEDANG (1,25–2,5 m)*");
 		expect(m).not.toContain("Pesan AMAN");
 	});
 	test("H6 wave forecast", () => {
@@ -90,7 +90,7 @@ describe("final card when hazards meet", () => {
 	});
 	test("H17 fishermen SIAGA + high-wave warning SIAGA -> BAHAYA", () => {
 		const m = card("EKSTREM", { marine: { areaName: AREA, warning: ww("Tinggi") } }, lik("SIAGA"));
-		expect(m).toContain("🔴 *BAHAYA · ANGIN KENCANG DAN GELOMBANG TINGGI*");
+		expect(m).toContain("🔴 ✕ *BAHAYA · ANGIN KENCANG DAN GELOMBANG TINGGI*");
 		expect(m).toContain("Sumber: peringatan gelombang tinggi BMKG + tanda angin kencang dari 3 nelayan Lampuuk (tanda alam terpercaya)");
 		expect(m).toContain("Dalam bahaya di laut? Ketik !tolong, lalu kirim lokasi Anda: wa.me/62xxx?text=%21tolong");
 	});
