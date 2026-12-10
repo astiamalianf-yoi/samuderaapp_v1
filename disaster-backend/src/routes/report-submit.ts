@@ -275,12 +275,17 @@ route.get("/report/submit", async (c) => {
 	}
 
 	if (!notify) console.log("[report-submit] warning updated quietly (no new sign, level not higher):", beachLocation, triggeredCodes);
+	let groupSent = false;
 	if (isWA && notify) {
 		// Same wording as the app card and as warnings raised from the app (15 Nov 2026).
+		// Only SIAGA and BAHAYA go to the group; WASPADA stays in the app (10 Dec 2026).
 		const alertText = await groupAlertFor(beachLocation, alertEvent as Record<string, any>, timeRange?.firstReportAt || serverTimestamp);
-		await sendOpenClawBeachAlert(beachLocation, alertText, { kind: "warning", level: reassuranceFinalLevel });
-		await noteGroupLevel(beachLocation, reassuranceFinalLevel);
-		console.log("[report-submit] sent WhatsApp alert broadcast");
+		if (alertText) {
+			await sendOpenClawBeachAlert(beachLocation, alertText, { kind: "warning", level: reassuranceFinalLevel });
+			await noteGroupLevel(beachLocation, reassuranceFinalLevel);
+			groupSent = true;
+			console.log("[report-submit] sent WhatsApp alert broadcast");
+		} else console.log("[report-submit] WASPADA: app only, no group message", beachLocation);
 	}
 
 	await resetQueues(beachLocation, triggeredCodes);
@@ -296,6 +301,7 @@ route.get("/report/submit", async (c) => {
 		reportCounts: codeCounts,
 		registered: Boolean(registered),
 		heldForRegistration,
+		groupSent,
 	});
 });
 

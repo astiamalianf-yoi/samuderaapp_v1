@@ -398,9 +398,12 @@ route.post("/report", async (c) => {
 		if (!notify) console.log("[report] warning updated quietly (no new sign, level not higher):", beachLocation, triggeredCodes);
 		if (channel !== "WHATSAPP" && notify) {
 			// Same wording as the app card for this beach (community view), 15 Nov 2026.
+			// Only SIAGA and BAHAYA go to the group; WASPADA stays in the app (10 Dec 2026).
 			const alertText = await groupAlertFor(beachLocation, alertEvent as Record<string, any>, timeRange.firstReportAt || serverTimestamp);
-			await sendOpenClawBeachAlert(beachLocation, alertText, { kind: "warning", level: reassuranceFinalLevel });
-			await noteGroupLevel(beachLocation, reassuranceFinalLevel);
+			if (alertText) {
+				await sendOpenClawBeachAlert(beachLocation, alertText, { kind: "warning", level: reassuranceFinalLevel });
+				await noteGroupLevel(beachLocation, reassuranceFinalLevel);
+			}
 		}
 
 		// Reset the crowdsource queue for the triggered codes so a fresh batch of

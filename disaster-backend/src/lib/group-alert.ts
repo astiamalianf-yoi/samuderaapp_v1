@@ -87,6 +87,15 @@ const forecastLevel = (wind?: number | null, weather?: string | null, unsafe?: b
 	wind != null && wind >= 46 ? "SIAGA" : (wind != null && wind >= 30) || unsafe ? "WASPADA" : "NORMAL";
 
 /**
+ * Only SIAGA and BAHAYA go to the WhatsApp group (10 Dec 2026). A final WASPADA, from BMKG or from a
+ * low-trust fishermen's report (cards 4, 7, 16, 17, H20), is shown in the app only.
+ */
+export const groupSendable = (level: unknown): boolean => {
+	const l = norm(level);
+	return l === "SIAGA" || l === "EKSTREM";
+};
+
+/**
  * The group message for a beach as the app shows it now (active LIK warning + current BMKG state).
  * alertEvent: the event that triggered it (LIK report); omitted for a BMKG warning.
  * Records the warning so the one-time AMAN message can follow when it ends.
@@ -95,8 +104,9 @@ export async function groupMessageFor(
 	beachLocation: string,
 	alertEvent: Record<string, any> | null = null,
 	startedAt?: number,
-	/** mark: false for the morning message, which reports the status and is not itself a warning. */
-	opts: { mark?: boolean } = {},
+	/** mark: false for the morning message, which reports the status and is not itself a warning.
+	 * onlyIfSendable: return "" (and record nothing) when the final level is below SIAGA. */
+	opts: { mark?: boolean; onlyIfSendable?: boolean } = {},
 ): Promise<string> {
 	const { getActiveWarning } = await import("./crowdsource");
 	const { beachStatus } = await import("./map-status");
@@ -112,6 +122,7 @@ export async function groupMessageFor(
 	const distributed = aw ? ((aw.alertEvent as any)?.decision?.shouldDistribute ?? true) : !!alertEvent;
 	const lik = distributed && (aw || alertEvent) ? (ml.lik_risk_level ?? ev?.riskLevel ?? null) : null;
 	const final = st?.level ?? ev?.decision?.final_risk_level ?? "NORMAL";
+	if (opts.onlyIfSendable && !groupSendable(final)) return "";
 	const text = formatGroupAlert({
 		beachLocation,
 		codes: lik ? (aw?.codes?.length ? aw.codes : (ml.active_warning ?? ev?.decision?.validatedSigns ?? [])) : [],
@@ -132,7 +143,10 @@ export async function groupMessageFor(
 	return text;
 }
 
-/** Builds the group message for a fishermen's warning (report from the app or from !lapor). */
+/**
+ * Builds the group message for a fishermen's warning (report from the app or from !lapor);
+ * "" when the final level is WASPADA or AMAN (app only, 10 Dec 2026).
+ */
 export async function groupAlertFor(beachLocation: string, alertEvent: Record<string, any>, startedAt: number): Promise<string> {
-	return groupMessageFor(beachLocation, alertEvent, startedAt);
+	return groupMessageFor(beachLocation, alertEvent, startedAt, { onlyIfSendable: true });
 }

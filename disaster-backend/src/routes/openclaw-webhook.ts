@@ -202,13 +202,17 @@ async function handleLapor(text: string, chatId: string, sender?: string): Promi
 			const riskLabel = riskLabelFor(alertEvent.riskLevel);
 
 			const notified = alertEvent.decision?.notify !== false;
+			// WASPADA is shown in the app only, not in the group (10 Dec 2026).
+			const groupSent = data.groupSent !== false;
 			return [
 				"✅ Laporan diterima, Bang!",
 				`Tanda: ${signText}`,
 				`Pantai: ${beachName}`,
-				notified
-					? `⚠️ Peringatan ${riskLabel} dikirim ke grup (dilaporkan oleh ${alertEvent.reporterCount} nelayan).`
-					: `ℹ️ Peringatan ${riskLabel} untuk pantai ini masih berlaku. Laporan Anda ikut memperpanjangnya, tanpa pesan baru ke grup.`,
+				!notified
+					? `ℹ️ Peringatan ${riskLabel} untuk pantai ini masih berlaku. Laporan Anda ikut memperpanjangnya, tanpa pesan baru ke grup.`
+					: groupSent
+						? `⚠️ Peringatan ${riskLabel} dikirim ke grup (dilaporkan oleh ${alertEvent.reporterCount} nelayan).`
+						: `⚠️ Peringatan ${riskLabel} tampil di aplikasi SAMUDRA (dilaporkan oleh ${alertEvent.reporterCount} nelayan). Pesan ke grup hanya untuk SIAGA dan BAHAYA.`,
 				...syncNote(data, sender),
 				...followupLines(data, sender),
 			].join("\n");
@@ -238,7 +242,7 @@ async function handleLapor(text: string, chatId: string, sender?: string): Promi
 				"✅ Laporan diterima, Bang!",
 				`Tanda: ${signText}`,
 				`Pantai: ${beachName}`,
-				`ℹ️ Peringatan dikirim ke grup setelah ${minReporters - 1 === 1 ? "1 nelayan lain" : `${minReporters - 1} nelayan lain`} juga melaporkan tanda alam di pantai ini dalam ${waktu}.`,
+				`ℹ️ Peringatan dimulai setelah ${minReporters - 1 === 1 ? "1 nelayan lain" : `${minReporters - 1} nelayan lain`} juga melaporkan tanda alam di pantai ini dalam ${waktu}.`,
 				...syncNote(data, sender),
 				...followupLines(data, sender),
 			].join("\n");

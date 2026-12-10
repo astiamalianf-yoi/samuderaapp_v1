@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { formatGroupAlert } from "./group-alert";
+import { formatGroupAlert, groupSendable } from "./group-alert";
 import { buildWarningMessage, formatAllClear, plain, toWhatsAppText, type WarningMessageInput } from "./warning-message";
 const noBold = (s: string) => s.replace(/\*/g, "");
 
@@ -161,5 +161,12 @@ describe("group message from the beach state", () => {
 			strategyCode: "STANDARD", bmkgWarnings: [OFFICIAL], reporterCount: 2, startedAt: t(8, 0), endsAt: t(15, 0), now: NOW }));
 		expect(m).toContain("🔴 BAHAYA · ANGIN KENCANG\nSumber: peringatan dini BMKG (resmi) + tanda angin kencang dari 2 nelayan Lampuuk (tanda alam terpercaya)");
 		expect(m).toContain("Nelayan juga melihat kilat muncul di salah satu sisi langit ataupun saling berbalas antara dua sisi.");
+	});
+});
+
+describe("which final levels go to the WhatsApp group (10 Dec 2026)", () => {
+	test("WASPADA and AMAN stay in the app; SIAGA and BAHAYA go to the group", () => {
+		for (const l of ["WASPADA", "MEDIUM", "NORMAL", "AMAN", null]) expect(groupSendable(l)).toBe(false);
+		for (const l of ["SIAGA", "HIGH", "BAHAYA", "EKSTREM"]) expect(groupSendable(l)).toBe(true);
 	});
 });
