@@ -245,7 +245,7 @@ export function buildWarningMessage(p: WarningMessageInput): string[][] {
 				src: "wwarn", hazard: 1, level: ww, source: "peringatan gelombang tinggi BMKG",
 				long: `GELOMBANG ${cat.toUpperCase()} (${range})`, short: `GELOMBANG ${cat.toUpperCase()}`,
 				phrase: `BMKG memperingatkan gelombang ${range} di ${marine.areaName}${until}`,
-				juga: `gelombang ${cat.toLowerCase()} (${range})${ww === 1 ? ", waspada" : ""}`,
+				juga: `gelombang ${cat.toLowerCase()} (${range})`, // no level word (10 Dec 2026)
 				impact: `gelombang ${range}`, end: marine.warning.validUntil ?? null,
 			});
 		}
@@ -258,7 +258,7 @@ export function buildWarningMessage(p: WarningMessageInput): string[][] {
 				src: "wfc", hazard: 1, level: wf, source: "prakiraan BMKG Maritim",
 				long: `GELOMBANG ${name.toUpperCase()} (${h})`, short: `GELOMBANG ${name.toUpperCase()}`,
 				phrase: `BMKG Maritim memperkirakan gelombang ${h} di ${marine.areaName}${fcWin}`,
-				juga: `gelombang ${name.toLowerCase()} (${h})${wf === 1 ? ", waspada" : ""}`, impact: `gelombang ${h}`,
+				juga: `gelombang ${name.toLowerCase()} (${h})`, impact: `gelombang ${h}`,
 			});
 		}
 	}

@@ -86,7 +86,7 @@ describe("final card when hazards meet", () => {
 		const m = card("SIAGA", { forecastLevel: "SIAGA", windKmh: 50, period, marine: { areaName: AREA, warning: ww("Sedang") } });
 		expect(m).toContain("*SIAGA · ANGIN KENCANG (±50 km/jam)*");
 		expect(m).toContain("Sumber: prakiraan BMKG + peringatan gelombang tinggi BMKG");
-		expect(m).toContain("Juga: gelombang sedang (1,25–2,5 m), waspada.");
+		expect(m).toContain("Juga: gelombang sedang (1,25–2,5 m).");
 	});
 	test("H17 fishermen SIAGA + high-wave warning SIAGA -> BAHAYA", () => {
 		const m = card("EKSTREM", { marine: { areaName: AREA, warning: ww("Tinggi") } }, lik("SIAGA"));
@@ -98,7 +98,7 @@ describe("final card when hazards meet", () => {
 		const m = card("SIAGA", { marine: { areaName: AREA, warning: ww("Sedang") } }, lik("SIAGA"));
 		expect(m).toContain("*SIAGA · TANDA ANGIN KENCANG*");
 		expect(m).toContain("Sumber: tanda angin kencang dari 3 nelayan Lampuuk (tanda alam terpercaya) + peringatan gelombang tinggi BMKG");
-		expect(m).toContain("Juga: gelombang sedang (1,25–2,5 m), waspada.");
+		expect(m).toContain("Juga: gelombang sedang (1,25–2,5 m).");
 	});
 	test("H20 fishermen WASPADA + wave warning Sedang: impact names the waves (8 Dec 2026)", () => {
 		const m = card("WASPADA", { marine: { areaName: AREA, warning: ww("Sedang") } }, lik("WASPADA"));
