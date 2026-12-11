@@ -79,8 +79,8 @@ services:
       REPORT_THRESHOLD: ${REPORT_THRESHOLD:-1}
       REPORT_THRESHOLD_BEACHES: ${REPORT_THRESHOLD_BEACHES:-}
       # "Maker and checker": different fishermen needed (any signs, within REPORT_WINDOW_MS) before a new
-      # warning starts. 1 = one report is enough (staging). Production (3 Dec 2026): 2 within 1 hour,
-      # i.e. REPORT_MIN_REPORTERS=2 and REPORT_WINDOW_MS=3600000 in /root/samudra-com/.env.
+      # warning starts. 1 = one report is enough, on staging and production alike since 11 Dec 2026
+      # (production had 2 within 1 hour from 3 Dec; its .env now sets 1 and 86400000).
       REPORT_MIN_REPORTERS: ${REPORT_MIN_REPORTERS:-1}
       # Count ordinary messages in the beach WhatsApp groups (never the text); off unless true.
       WA_CHAT_LOG: ${WA_CHAT_LOG:-false}
