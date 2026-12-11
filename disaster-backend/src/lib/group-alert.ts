@@ -104,11 +104,21 @@ export async function groupMessageFor(
 	beachLocation: string,
 	alertEvent: Record<string, any> | null = null,
 	startedAt?: number,
+	opts: { mark?: boolean; onlyIfSendable?: boolean; onlyIfLikSendable?: boolean } = {},
+): Promise<string> {
+	return (await groupMessageWithLevel(beachLocation, alertEvent, startedAt, opts)).text;
+}
+
+/** groupMessageFor, plus the final level the message shows (for the WhatsApp log, 11 Dec 2026). */
+export async function groupMessageWithLevel(
+	beachLocation: string,
+	alertEvent: Record<string, any> | null = null,
+	startedAt?: number,
 	/** mark: false for the morning message, which reports the status and is not itself a warning.
 	 * onlyIfSendable: return "" (and record nothing) when the final level is below SIAGA.
 	 * onlyIfLikSendable: also return "" when the fishermen's own level is below SIAGA (11 Dec 2026). */
 	opts: { mark?: boolean; onlyIfSendable?: boolean; onlyIfLikSendable?: boolean } = {},
-): Promise<string> {
+): Promise<{ text: string; level: string }> {
 	const { getActiveWarning } = await import("./crowdsource");
 	const { beachStatus } = await import("./map-status");
 	const { getBmkgData } = await import("./bmkg-fetch");
@@ -123,8 +133,9 @@ export async function groupMessageFor(
 	const distributed = aw ? ((aw.alertEvent as any)?.decision?.shouldDistribute ?? true) : !!alertEvent;
 	const lik = distributed && (aw || alertEvent) ? (ml.lik_risk_level ?? ev?.riskLevel ?? null) : null;
 	const final = st?.level ?? ev?.decision?.final_risk_level ?? "NORMAL";
-	if (opts.onlyIfSendable && !groupSendable(final)) return "";
-	if (opts.onlyIfLikSendable && !groupSendable(lik)) return "";
+	const level = norm(final);
+	if (opts.onlyIfSendable && !groupSendable(final)) return { text: "", level };
+	if (opts.onlyIfLikSendable && !groupSendable(lik)) return { text: "", level };
 	const text = formatGroupAlert({
 		beachLocation,
 		codes: lik ? (aw?.codes?.length ? aw.codes : (ml.active_warning ?? ev?.decision?.validatedSigns ?? [])) : [],
@@ -141,8 +152,8 @@ export async function groupMessageFor(
 		startedAt: startedAt ?? aw?.triggeredAt ?? Date.now(),
 		endsAt: aw?.expiresAt ?? null,
 	});
-	if (opts.mark !== false) await markWarned(beachLocation, norm(final), Date.now(), allClearHazard(text)).catch(() => undefined);
-	return text;
+	if (opts.mark !== false) await markWarned(beachLocation, level, Date.now(), allClearHazard(text)).catch(() => undefined);
+	return { text, level };
 }
 
 /**
@@ -151,8 +162,8 @@ export async function groupMessageFor(
  * own level is WASPADA, even on a card that BMKG keeps at SIAGA (11 Dec 2026): a fishermen's WASPADA
  * is like a BMKG forecast (never sent), a fishermen's SIAGA like a BMKG warning (sent).
  */
-export async function groupAlertFor(beachLocation: string, alertEvent: Record<string, any>, startedAt: number): Promise<string> {
-	return groupMessageFor(beachLocation, alertEvent, startedAt, { onlyIfSendable: true, onlyIfLikSendable: true });
+export async function groupAlertFor(beachLocation: string, alertEvent: Record<string, any>, startedAt: number): Promise<{ text: string; level: string }> {
+	return groupMessageWithLevel(beachLocation, alertEvent, startedAt, { onlyIfSendable: true, onlyIfLikSendable: true });
 }
 
 /** The rule above without the lookups: does a fishermen's report go to the group? */

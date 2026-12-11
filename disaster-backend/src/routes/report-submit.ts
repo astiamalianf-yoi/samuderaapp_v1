@@ -279,9 +279,10 @@ route.get("/report/submit", async (c) => {
 	if (isWA && notify) {
 		// Same wording as the app card and as warnings raised from the app (15 Nov 2026).
 		// Only SIAGA and BAHAYA go to the group; WASPADA stays in the app (10 Dec 2026).
-		const alertText = await groupAlertFor(beachLocation, alertEvent as Record<string, any>, timeRange?.firstReportAt || serverTimestamp);
+		const { text: alertText, level: cardLevel } = await groupAlertFor(beachLocation, alertEvent as Record<string, any>, timeRange?.firstReportAt || serverTimestamp);
 		if (alertText) {
-			await sendOpenClawBeachAlert(beachLocation, alertText, { kind: "warning", level: reassuranceFinalLevel });
+			// The log keeps the level the message shows (the final card), 11 Dec 2026.
+			await sendOpenClawBeachAlert(beachLocation, alertText, { kind: "warning", level: cardLevel });
 			await noteGroupLevel(beachLocation, reassuranceFinalLevel);
 			groupSent = true;
 			console.log("[report-submit] sent WhatsApp alert broadcast");
