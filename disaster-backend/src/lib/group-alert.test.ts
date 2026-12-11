@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { formatGroupAlert, groupSendable } from "./group-alert";
+import { formatGroupAlert, groupSendable, likReportSendable } from "./group-alert";
 import { buildWarningMessage, formatAllClear, plain, toWhatsAppText, type WarningMessageInput } from "./warning-message";
 const noBold = (s: string) => s.replace(/\*/g, "");
 
@@ -168,5 +168,17 @@ describe("which final levels go to the WhatsApp group (10 Dec 2026)", () => {
 	test("WASPADA and AMAN stay in the app; SIAGA and BAHAYA go to the group", () => {
 		for (const l of ["WASPADA", "MEDIUM", "NORMAL", "AMAN", null]) expect(groupSendable(l)).toBe(false);
 		for (const l of ["SIAGA", "HIGH", "BAHAYA", "EKSTREM"]) expect(groupSendable(l)).toBe(true);
+	});
+});
+
+describe("fishermen's report to the group (11 Dec 2026)", () => {
+	test("fishermen WASPADA is app only, even when BMKG keeps the card at SIAGA", () => {
+		expect(likReportSendable("WASPADA", "SIAGA")).toBe(false);
+		expect(likReportSendable("MEDIUM", "EKSTREM")).toBe(false);
+		expect(likReportSendable("WASPADA", "WASPADA")).toBe(false);
+	});
+	test("fishermen SIAGA goes to the group", () => {
+		expect(likReportSendable("SIAGA", "SIAGA")).toBe(true);
+		expect(likReportSendable("HIGH", "EKSTREM")).toBe(true);
 	});
 });

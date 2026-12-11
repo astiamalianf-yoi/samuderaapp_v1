@@ -285,7 +285,7 @@ route.get("/report/submit", async (c) => {
 			await noteGroupLevel(beachLocation, reassuranceFinalLevel);
 			groupSent = true;
 			console.log("[report-submit] sent WhatsApp alert broadcast");
-		} else console.log("[report-submit] WASPADA: app only, no group message", beachLocation);
+		} else console.log("[report-submit] fishermen or final WASPADA: app only, no group message", beachLocation);
 	}
 
 	await resetQueues(beachLocation, triggeredCodes);
