@@ -324,9 +324,12 @@ export function buildWarningMessage(p: WarningMessageInput): string[][] {
 	// the forecast window (cards 6/9/11/14 and 16–19).
 	const warnItems = items.filter((i) => (i.src === "nowcast" || i.src === "wwarn") && i.level === 2 && i.end);
 	const officialEnd = Math.max(0, ...warnItems.map((i) => i.end ?? 0));
-	const landFc = items.some((i) => i.src === "land" || i.src === "weather");
 	// Without fishermen's signs a forecast card lasts to the end of the forecast window (card 20: "tunda melaut sampai 15.00 WIB").
-	const fcEnd = landFc || items.some((i) => i.src === "sea" || i.src === "wfc") ? p.bmkg.period?.end ?? 0 : 0;
+	// With a BMKG warning in force, only a forecast at SIAGA may set a later end: a WASPADA forecast (light rain
+	// 20.00–02.00) must not stretch "tunda melaut" past the warning's own "berlaku sampai" (14 Dec 2026, Ulee Lheue 19.55).
+	const fcItems = items.filter((i) => i.src === "land" || i.src === "weather" || i.src === "sea" || i.src === "wfc");
+	const fcSetsEnd = fcItems.length > 0 && ((!official && warnItems.length === 0) || fcItems.some((i) => i.level === 2));
+	const fcEnd = fcSetsEnd ? p.bmkg.period?.end ?? 0 : 0;
 	const end = (officialEnd && lik ? officialEnd : Math.max(lik?.endsAt ?? 0, official?.expires ?? 0, officialEnd, fcEnd)) || null;
 	const endIsWave = !!end && warnItems.some((i) => i.src === "wwarn" && i.end === end) && !(official?.expires === end);
 	const endText = end ? (endIsWave ? dateTimeWib(end) : timeWib(end)) : "";

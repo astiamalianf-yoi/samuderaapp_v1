@@ -118,3 +118,18 @@ describe("final card when hazards meet", () => {
 		expect(card("SIAGA", { forecastLevel: "SIAGA", windKmh: 50, period })).toContain("tunda melaut sampai 18.00 WIB");
 	});
 });
+
+describe("end time with a BMKG warning and a WASPADA forecast (14 Dec 2026, Ulee Lheue 19.55)", () => {
+	const official = { event: "Hujan Lebat dan Petir", expires: T(22, 45), sent: T(19, 45) };
+	const late = { start: T(20), end: Date.UTC(2026, 11, 8, 19) }; // forecast 20.00–02.00 WIB
+	test("light-rain forecast does not stretch 'tunda melaut' past the warning", () => {
+		const m = card("SIAGA", { official, forecastLevel: "WASPADA", weather: "Hujan Ringan", windKmh: 13, period: late });
+		expect(m).toContain("berlaku sampai 22.45 WIB");
+		expect(m).toContain("tunda melaut sampai 22.45 WIB");
+		expect(m).not.toContain("02.00 WIB.");
+	});
+	test("a forecast alone still lasts to the end of its window (card 20)", () => {
+		const m = card("WASPADA", { forecastLevel: "WASPADA", weather: "Hujan Ringan", windKmh: 13, period: late });
+		expect(m).not.toContain("22.45");
+	});
+});
