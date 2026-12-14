@@ -95,6 +95,10 @@ export const groupSendable = (level: unknown): boolean => {
 	return l === "SIAGA" || l === "EKSTREM";
 };
 
+/** "Mulai" of a group message: the active warning's start when it began earlier than this report. */
+export const warningStart = (reportAt?: number | null, warningAt?: number | null): number =>
+	reportAt && warningAt ? Math.min(reportAt, warningAt) : reportAt ?? warningAt ?? Date.now();
+
 /**
  * The group message for a beach as the app shows it now (active LIK warning + current BMKG state).
  * alertEvent: the event that triggered it (LIK report); omitted for a BMKG warning.
@@ -149,7 +153,9 @@ export async function groupMessageWithLevel(
 		bmkgWarnings: st?.bmkg?.warnings ?? [],
 		marine: st?.bmkg?.marine ?? null,
 		reporterCount: aw?.reporters?.length || Number(ev?.reporterCount) || 1,
-		startedAt: startedAt ?? aw?.triggeredAt ?? Date.now(),
+		// The warning's own start, as the app card and later messages show it: a report that raises an
+		// active warning (WASPADA 18.38 -> SIAGA 18.41) does not move "Mulai" (14 Dec 2026, Lampuuk).
+		startedAt: warningStart(startedAt, aw?.triggeredAt),
 		endsAt: aw?.expiresAt ?? null,
 	});
 	if (opts.mark !== false) await markWarned(beachLocation, level, Date.now(), allClearHazard(text)).catch(() => undefined);

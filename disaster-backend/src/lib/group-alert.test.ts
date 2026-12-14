@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { formatGroupAlert, groupSendable, likReportSendable } from "./group-alert";
+import { formatGroupAlert, groupSendable, likReportSendable, warningStart } from "./group-alert";
 import { buildWarningMessage, formatAllClear, plain, toWhatsAppText, type WarningMessageInput } from "./warning-message";
 const noBold = (s: string) => s.replace(/\*/g, "");
 
@@ -180,5 +180,16 @@ describe("fishermen's report to the group (11 Dec 2026)", () => {
 	test("fishermen SIAGA goes to the group", () => {
 		expect(likReportSendable("SIAGA", "SIAGA")).toBe(true);
 		expect(likReportSendable("HIGH", "EKSTREM")).toBe(true);
+	});
+});
+
+describe("Mulai of a group message (14 Dec 2026, Lampuuk 18.38 -> 18.41)", () => {
+	const at = (h: number, m: number) => Date.UTC(2026, 11, 14, h - 7, m);
+	test("a report that raises an active warning keeps the warning's start", () => {
+		expect(warningStart(at(18, 41), at(18, 38))).toBe(at(18, 38));
+	});
+	test("a new warning starts at its report; a BMKG message uses the warning's start", () => {
+		expect(warningStart(at(18, 41), null)).toBe(at(18, 41));
+		expect(warningStart(undefined, at(18, 38))).toBe(at(18, 38));
 	});
 });
