@@ -15,6 +15,8 @@
  *    The beach list is kept, and so is bmkg_warning_log (BMKG's own warning times, for the delay measure).
  *  - empties this stack's own Redis (samudra-redis): counts, active warnings, BMKG simulations,
  *    push subscriptions, queued WhatsApp messages. The .id app has its own Redis and is not touched.
+ *    Kept: the record of what the WhatsApp groups already received (src/lib/reset-keep.ts), so a BMKG
+ *    warning still active at reset time is not sent to the groups a second time (17 Dec 2026).
  * The trust index then starts again from the Paper 2 survey baseline (Table 2), because it has no
  * app records left.
  */
@@ -22,6 +24,7 @@ import { Database } from "bun:sqlite";
 import { createClient } from "redis";
 import fs from "fs";
 import path from "path";
+import { keepAfterReset } from "../src/lib/reset-keep";
 
 const YES = process.argv.includes("--yes");
 const STAGING = process.argv.includes("--staging");
@@ -94,9 +97,15 @@ db.transaction(() => {
 	for (const c of counts) db.run(`delete from ${c.table}`);
 })();
 db.run("VACUUM");
-await redis.flushDb();
+let kept = 0;
+for await (const batch of redis.scanIterator({ COUNT: 500 })) {
+	const keys = (Array.isArray(batch) ? batch : [batch]) as string[];
+	const drop = keys.filter((k) => !keepAfterReset(k));
+	kept += keys.length - drop.length;
+	if (drop.length) await redis.del(drop);
+}
 
 const left = counts.map((c) => (db.query(`select count(*) as n from ${c.table}`).get() as { n: number }).n).reduce((a, b) => a + b, 0);
-console.log(`Cleared. Rows left in those tables: ${left}; Redis keys left: ${await redis.dbSize()}`);
+console.log(`Cleared. Rows left in those tables: ${left}; Redis keys left: ${await redis.dbSize()} (kept ${kept}: what the WhatsApp groups already received)`);
 console.log("Now restart the backend so its 10-minute caches start empty: docker compose restart backend\n");
 await redis.quit();
