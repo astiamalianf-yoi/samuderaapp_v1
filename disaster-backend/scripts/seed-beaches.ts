@@ -9,6 +9,7 @@ const BEACHES = [
 	{ name: "Pantai Lamnga", slug: "pantai_lamnga", latitude: 5.6155, longitude: 95.416 },
 	{ name: "Pantai Peukan Bada", slug: "pantai_peukan_bada", latitude: 5.548, longitude: 95.266 },
 	{ name: "Pantai Lampulo", slug: "pantai_lampulo", latitude: 5.583, longitude: 95.323 },
+	{ name: "Pantai Leupung", slug: "pantai_leupung", latitude: 5.387, longitude: 95.256 },
 	{ name: "Pantai Depok", slug: "pantai_depok", latitude: -8.0167, longitude: 110.3167 },
 	{ name: "Pantai Samas", slug: "pantai_samas", latitude: -8.025, longitude: 110.3 },
 	{ name: "Pantai Pangandaran", slug: "pantai_pangandaran", latitude: -7.6955, longitude: 108.653 },

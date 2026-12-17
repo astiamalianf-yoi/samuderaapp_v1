@@ -18,6 +18,7 @@ export const BEACH_SEA_AREA: Record<string, string> = {
 	pantai_lamnga: "P.A.03", // Perairan Utara Pidie Jaya - Aceh Besar
 	pantai_peukan_bada: "P.A.04", // Perairan Sabang Banda Aceh
 	pantai_lampulo: "P.A.04", // Perairan Sabang Banda Aceh
+	pantai_leupung: "P.A.05", // Perairan Aceh Besar - Meulaboh
 	pantai_depok: "P.N.02", // Perairan Bantul
 	pantai_samas: "P.N.02",
 	pantai_pangandaran: "P.J.12", // Perairan Pangandaran

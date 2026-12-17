@@ -17,6 +17,7 @@ const BEACH_LOCATIONS: { value: BeachLocation; label: string }[] = [
   { value: 'pantai_lamnga', label: 'Pantai Lamnga' },
   { value: 'pantai_peukan_bada', label: 'Pantai Peukan Bada' },
   { value: 'pantai_lampulo', label: 'Pantai Lampulo' },
+  { value: 'pantai_leupung', label: 'Pantai Leupung' },
   { value: 'pantai_samas', label: 'Pantai Samas' },
   { value: 'pantai_pangandaran', label: 'Pantai Pangandaran' },
   { value: 'pantai_batu_karas', label: 'Pantai Batu Karas' },

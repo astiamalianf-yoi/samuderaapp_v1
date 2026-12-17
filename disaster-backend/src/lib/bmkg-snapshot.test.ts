@@ -13,8 +13,8 @@ mock.module("../db", () => ({ initDb: () => db, getDb: () => db, schema }));
 const S = (await import("./bmkg-snapshot.ts?real-bmkg-snapshot")) as typeof import("./bmkg-snapshot");
 
 describe("hourly BMKG snapshot per field beach (26 Nov 2026)", () => {
-	test("the seven Aceh beaches by default (four added 17 Dec 2026)", () => {
-		expect(S.SNAPSHOT_BEACHES).toEqual(["pantai_lampuuk", "pantai_lhoknga", "pantai_ulee_lheue", "pantai_kuala_gigieng", "pantai_lamnga", "pantai_peukan_bada", "pantai_lampulo"]);
+	test("the eight Aceh beaches by default (five added 17 Dec 2026)", () => {
+		expect(S.SNAPSHOT_BEACHES).toEqual(["pantai_lampuuk", "pantai_lhoknga", "pantai_ulee_lheue", "pantai_kuala_gigieng", "pantai_lamnga", "pantai_peukan_bada", "pantai_lampulo", "pantai_leupung"]);
 	});
 	test("one row per beach; wind and safety kept; a missing forecast and a simulation are marked", async () => {
 		const fetch = async (b: string) => b === "pantai_lhoknga" ? null : ({ beach: b, windSpeed: b === "pantai_lampuuk" ? 34 : 12, windDirection: "W", weatherCode: 3, weather: "Berawan", isSafe: b !== "pantai_lampuuk", periodStart: null, periodEnd: null } as any);

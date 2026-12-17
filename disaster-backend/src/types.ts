@@ -6,6 +6,7 @@ export const ALLOWED_BEACH_LOCATIONS = [
 	"pantai_lamnga",
 	"pantai_peukan_bada",
 	"pantai_lampulo",
+	"pantai_leupung",
 	"pantai_depok",
 	"pantai_samas",
 	"pantai_pangandaran",

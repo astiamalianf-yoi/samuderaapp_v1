@@ -50,6 +50,7 @@ export const BEACH_AREA: Record<string, { lat: number; lon: number; names: strin
 	pantai_lamnga: { lat: 5.6155, lon: 95.416, names: ["Mesjid Raya", "Masjid Raya"], label: "Pantai Lamnga" },
 	pantai_peukan_bada: { lat: 5.548, lon: 95.266, names: ["Peukan Bada", "Pekan Bada"], label: "Pantai Peukan Bada" },
 	pantai_lampulo: { lat: 5.583, lon: 95.323, names: ["Kuta Alam"], label: "Pantai Lampulo" },
+	pantai_leupung: { lat: 5.387, lon: 95.256, names: ["Leupung"], label: "Pantai Leupung" },
 	pantai_depok: { lat: -8.0167, lon: 110.3167, names: ["Kretek", "Bantul"], label: "Pantai Depok" },
 	pantai_samas: { lat: -8.025, lon: 110.3, names: ["Sanden", "Bantul"], label: "Pantai Samas" },
 	pantai_pangandaran: { lat: -7.6955, lon: 108.653, names: ["Pangandaran"], label: "Pantai Pangandaran", province: "Jawa Barat" },

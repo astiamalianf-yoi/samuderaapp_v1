@@ -45,7 +45,7 @@ NO_MODEL_BEACHES = ["pantai_pangandaran", "pantai_batu_karas", "pantai_bojongsal
 # registered fishermen (same model, same region), and the beach class follows the majority of
 # their registered fishermen. With neither, the cautious class (Inaction, 0) is used, as for
 # the beaches without a location model. Results carry source="no_beach_profile".
-UNPROFILED_ACEH_BEACHES = ["pantai_kuala_gigieng", "pantai_lamnga", "pantai_peukan_bada", "pantai_lampulo"]
+UNPROFILED_ACEH_BEACHES = ["pantai_kuala_gigieng", "pantai_lamnga", "pantai_peukan_bada", "pantai_lampulo", "pantai_leupung"]
 BEACH_SLUGS = PROFILED_BEACHES + NO_MODEL_BEACHES + UNPROFILED_ACEH_BEACHES
 
 # Strategy -> LIK hazard level passed to the backend fusion (max with BMKG).

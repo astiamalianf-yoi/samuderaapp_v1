@@ -39,6 +39,7 @@ const BEACH_ADM4_CODES: Record<string, string> = {
 	pantai_lamnga: "11.06.09.2013", // Pantai Lamnga (added 17 Dec 2026)
 	pantai_peukan_bada: "11.06.08.2009", // Pantai Peukan Bada (added 17 Dec 2026)
 	pantai_lampulo: "11.71.02.2010", // Pantai Lampulo (added 17 Dec 2026)
+	pantai_leupung: "11.06.22.2004", // Meunasah Mesjid, Leupung (added 17 Dec 2026)
 	pantai_depok: "34.02.03.2002",
 	pantai_samas: "34.02.02.2003", // Srigading, Sanden (was a village in Kretek)
 	pantai_pangandaran: "32.18.09.2004", // Desa Pangandaran, Kec. Pangandaran

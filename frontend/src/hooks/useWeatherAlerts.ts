@@ -21,6 +21,7 @@ const locationKeywords: Record<BeachLocation, string[]> = {
   pantai_lamnga: ["Aceh Besar", "Aceh"],
   pantai_peukan_bada: ["Aceh Besar", "Aceh"],
   pantai_lampulo: ["Banda Aceh", "Aceh"],
+  pantai_leupung: ["Aceh Besar", "Aceh"],
   pantai_depok: ["Bantul", "DI Yogyakarta", "Yogyakarta", "DIY"],
   pantai_samas: ["Bantul", "DI Yogyakarta", "Yogyakarta", "DIY"],
   pantai_pangandaran: ["Pangandaran", "Jawa Barat"],

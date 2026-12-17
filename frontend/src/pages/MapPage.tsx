@@ -26,6 +26,7 @@ const BEACH_COORDS: Record<BeachLocation, [number, number]> = {
   pantai_lamnga: [5.6155, 95.416],
   pantai_peukan_bada: [5.548, 95.266],
   pantai_lampulo: [5.583, 95.323],
+  pantai_leupung: [5.387, 95.256],
   pantai_depok: [-8.0140, 110.2924],
   pantai_samas: [-8.0030, 110.2620],
   pantai_pangandaran: [-7.6961, 108.6536],

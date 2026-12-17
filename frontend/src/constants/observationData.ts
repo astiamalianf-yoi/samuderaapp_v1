@@ -76,6 +76,14 @@ export const BEACH_LOCATIONS: BeachLocationMeta[] = [
     lon: 95.323,
   },
   {
+    value: 'pantai_leupung',
+    label: 'Pantai Leupung',
+    adm4Code: '11.06.22.2004', // Meunasah Mesjid, Kec. Leupung (added 17 Dec 2026)
+    region: 'Aceh',
+    lat: 5.387,
+    lon: 95.256,
+  },
+  {
     value: 'pantai_depok',
     label: 'Pantai Depok',
     adm4Code: '34.02.03.2002',

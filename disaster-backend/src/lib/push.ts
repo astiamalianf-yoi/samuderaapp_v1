@@ -120,6 +120,7 @@ const BEACH_LABEL: Record<string, string> = {
 	pantai_lamnga: "Pantai Lamnga",
 	pantai_peukan_bada: "Pantai Peukan Bada",
 	pantai_lampulo: "Pantai Lampulo",
+	pantai_leupung: "Pantai Leupung",
 	pantai_depok: "Pantai Depok",
 	pantai_samas: "Pantai Samas",
 	pantai_pangandaran: "Pantai Pangandaran",
