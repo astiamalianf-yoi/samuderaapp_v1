@@ -18,7 +18,7 @@ const route = new Hono();
 
 const ERRORS: Record<string, string> = {
 	invalid_phone: "Nomor WhatsApp tidak valid",
-	invalid_beach: "Pantai asal tidak dikenal",
+	invalid_beach: "Lokasi asal tidak dikenal",
 	invalid_profile: "Jawaban profil belum lengkap atau di luar batas",
 	consent_required: "Persetujuan diperlukan",
 };

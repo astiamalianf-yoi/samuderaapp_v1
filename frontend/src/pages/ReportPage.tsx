@@ -173,7 +173,7 @@ function RegisterFirst() {
         <UserPlus className="w-20 h-20 text-sky-800" aria-hidden />
         <h1 className="text-3xl font-black">Daftar dulu untuk melapor</h1>
         <p className="text-lg max-w-sm">
-          Isi nomor WhatsApp, pantai asal dan 10 pertanyaan singkat, cukup sekali. Dengan begitu laporan Anda
+          Isi nomor WhatsApp, lokasi asal dan 10 pertanyaan singkat, cukup sekali. Dengan begitu laporan Anda
           dikenali sebagai laporan Anda, dan tidak dihitung dua kali.
         </p>
         <Link to="/profil" className="w-full max-w-sm min-h-14 flex items-center justify-center rounded-2xl bg-sky-900 text-white text-lg font-bold">

@@ -11,10 +11,10 @@ describe("BeachPicker", () => {
     expect(screen.queryAllByRole("radio")).toHaveLength(0)
   })
 
-  it("lists the home beach first under Pantai asal, the rest by region", () => {
+  it("lists the home beach first under Lokasi asal, the rest by region", () => {
     render(<BeachPicker value="pantai_lampuuk" onChange={() => {}} homeBeach="pantai_pangandaran" />)
     const groups = [...document.querySelectorAll("optgroup")].map((g) => g.label)
-    expect(groups[0]).toBe("Pantai asal")
+    expect(groups[0]).toBe("Lokasi asal")
     expect(groups).toContain("Aceh")
     const options = [...document.querySelectorAll("option")].map((o) => o.value)
     expect(options[0]).toBe("pantai_pangandaran")

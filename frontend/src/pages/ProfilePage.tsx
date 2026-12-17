@@ -61,7 +61,7 @@ function ProfileOverview() {
           <h1 className="text-2xl font-black">Profil nelayan</h1>
           <p className="text-base text-gray-700">
             Terdaftar dengan nomor WhatsApp ••••{registration.phoneLast4}
-            {home ? <>, pantai asal <b>{home.label.replace("Pantai ", "")}</b></> : null}.
+            {home ? <>, lokasi asal <b>{home.label.replace("Pantai ", "")}</b></> : null}.
           </p>
           {PRIVACY_NOTE}
         </div>
@@ -72,7 +72,7 @@ function ProfileOverview() {
           className="w-full min-h-16 flex items-center justify-center gap-2 rounded-2xl bg-sky-900 text-white text-xl font-extrabold">
           <Pencil className="w-6 h-6" aria-hidden /> Ubah profil
         </Link>
-        <p className="-mt-3 text-center text-sm text-gray-600">Nomor WhatsApp, pantai asal dan jawaban pertanyaan.</p>
+        <p className="-mt-3 text-center text-sm text-gray-600">Nomor WhatsApp, lokasi asal dan jawaban pertanyaan.</p>
 
         <button onClick={() => { saveAnswers(null); saveRegistration(null) }}
           className="w-full min-h-12 rounded-xl border-2 border-gray-300 text-base font-semibold text-gray-700">
@@ -367,7 +367,7 @@ function ProfileForm() {
           err("consent") ? "bg-red-50 border-red-500" : "bg-white border-gray-300"}`}>
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 w-7 h-7 shrink-0" />
           <span className="text-base">
-            Saya setuju nomor WhatsApp, pantai asal, jawaban profil, laporan dan kejadian yang saya laporkan dipakai
+            Saya setuju nomor WhatsApp, lokasi asal, jawaban profil, laporan dan kejadian yang saya laporkan dipakai
             untuk sistem peringatan Samudra dan untuk penelitian. Saya bisa menghapus data dari profil kapan saja.
           </span>
         </label>
@@ -493,7 +493,7 @@ function ProfileViewCard({ view }: { view: ProfileView }) {
 
       {view.basis === "no_location_model" ? (
         <p className="rounded-xl bg-white border border-amber-300 p-3 text-sm text-gray-800" data-testid="profile-no-model">
-          Model untuk pantai asal Anda belum tersedia. Sampai model itu ada, peringatan untuk Anda memakai sisi yang paling hati-hati, apa pun jawaban Anda.
+          Model untuk lokasi asal Anda belum tersedia. Sampai model itu ada, peringatan untuk Anda memakai sisi yang paling hati-hati, apa pun jawaban Anda.
         </p>
       ) : top.length > 0 ? (
         <>
@@ -591,7 +591,7 @@ function Choice({ id, label, value, options, onChange, error }: {
 }
 
 /**
- * Pantai asal: the beach the app opens on and the beach push alerts are sent for.
+ * Lokasi asal: the beach the app opens on and the beach push alerts are sent for.
  * Saved as soon as it is tapped.
  */
 function HomeBeachChooser({ required = false, showError = false }: { required?: boolean; showError?: boolean }) {
@@ -599,12 +599,12 @@ function HomeBeachChooser({ required = false, showError = false }: { required?: 
   return (
     <fieldset className="space-y-2 rounded-2xl bg-white border-2 border-sky-200 p-4">
       <legend className="flex items-center gap-2 text-lg font-bold px-1">
-        <Home className="w-5 h-5 text-sky-800" aria-hidden /> Pantai asal Anda
+        <Home className="w-5 h-5 text-sky-800" aria-hidden /> Lokasi asal Anda
       </legend>
       <p className="text-base text-gray-700">
         Aplikasi akan selalu dibuka di pantai ini, dan notifikasi dikirim untuk pantai ini. Anda tetap bisa melihat pantai lain.
       </p>
-      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Pantai asal">
+      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Lokasi asal">
         {BEACH_LOCATIONS.map((b) => {
           const on = home === b.value
           return (
@@ -617,10 +617,10 @@ function HomeBeachChooser({ required = false, showError = false }: { required?: 
         })}
       </div>
       {required && !home ? (
-        <p className={`text-base ${showError ? "font-semibold text-red-700" : "text-gray-600"}`}>Pilih pantai asal Anda untuk mendaftar.</p>
+        <p className={`text-base ${showError ? "font-semibold text-red-700" : "text-gray-600"}`}>Pilih lokasi asal Anda untuk mendaftar.</p>
       ) : home && !required ? (
         <button type="button" onClick={() => setHome(null)} className="min-h-11 text-base font-semibold text-sky-800">
-          Hapus pantai asal (pakai lokasi GPS)
+          Hapus lokasi asal (pakai lokasi GPS)
         </button>
       ) : !home ? (
         <p className="text-sm text-gray-600">Belum dipilih: aplikasi memakai lokasi GPS untuk memilih pantai terdekat.</p>

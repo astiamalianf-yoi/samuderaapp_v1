@@ -6,7 +6,7 @@ const short = (label: string) => label.replace("Pantai ", "")
 
 /**
  * Beach chooser: a dropdown next to "Pantai Anda" that always shows the selected beach.
- * The home beach sits at the top under "Pantai asal" and gets a house icon when selected;
+ * The home beach sits at the top under "Lokasi asal" and gets a house icon when selected;
  * the other beaches are grouped by region.
  */
 export function BeachPicker({ value, onChange, homeBeach = null }: {
@@ -29,10 +29,10 @@ export function BeachPicker({ value, onChange, homeBeach = null }: {
       <div className="relative min-w-0 flex-1 max-w-[16rem]">
         {isHome && <Home className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-900" aria-hidden />}
         <select id="beach-select" value={value} onChange={(e) => onChange(e.target.value as BeachLocation)}
-          aria-description={isHome ? "Pantai asal" : undefined}
+          aria-description={isHome ? "Lokasi asal" : undefined}
           className={`appearance-none w-full min-h-12 ${isHome ? "pl-8" : "pl-3"} pr-7 rounded-xl border-2 border-sky-900 bg-white text-base font-bold text-sky-900`}>
           {home && (
-            <optgroup label="Pantai asal">
+            <optgroup label="Lokasi asal">
               <option value={home.value}>{short(home.label)}</option>
             </optgroup>
           )}

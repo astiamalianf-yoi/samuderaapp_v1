@@ -47,7 +47,7 @@ describe("Daftar (Profil page)", () => {
     render(<MemoryRouter><ProfilePage /></MemoryRouter>)
     fireEvent.click(screen.getByRole("button", { name: "Daftar" }))
     expect(screen.getByText(/Nomor belum benar/)).toBeTruthy()
-    expect(screen.getByText("Pilih pantai asal Anda untuk mendaftar.")).toBeTruthy()
+    expect(screen.getByText("Pilih lokasi asal Anda untuk mendaftar.")).toBeTruthy()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 

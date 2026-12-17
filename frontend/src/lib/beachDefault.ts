@@ -4,7 +4,7 @@ import { BEACH_LOCATIONS } from "../constants/observationData"
 /**
  * Which beach the app opens on.
  *
- * 1. The fisherman's home beach (Pantai asal, set on the Profil page), if any.
+ * 1. The fisherman's home beach (Lokasi asal, set on the Profil page), if any.
  * 2. Otherwise the nearest beach from GPS (asked once per visit), if within NEAREST_MAX_KM.
  * 3. Otherwise the last beach viewed.
  *
