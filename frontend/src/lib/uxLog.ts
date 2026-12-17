@@ -100,6 +100,9 @@ const TAPPABLE = "button, a, [role=button], [role=tab], [role=radio], [role=chec
 function install(): void {
   if (installed || typeof window === "undefined") return
   installed = true
+  // Opened from the home-screen icon or in the browser (Persiapan HP: "Pasang SAMUDRA di layar utama").
+  const standalone = window.matchMedia?.("(display-mode: standalone)")?.matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
+  uxStep("app_open", standalone ? "installed" : "browser")
   document.addEventListener("click", (e) => {
     const el = (e.target as Element | null)?.closest?.(TAPPABLE)
     if (!el) return

@@ -10,6 +10,7 @@ import { answersOf, effectiveProfile, loadActivity } from "../lib/adaptive-profi
 import { isDeleted } from "../lib/fishermen";
 import { redis } from "../lib/redis";
 import { ALERTS_STREAM } from "../config";
+import { taskRows, taskSummary } from "../lib/ux-tasks";
 
 /**
  * Researcher-only data (the fisherman never sees his category). Enabled only when
@@ -162,6 +163,28 @@ route.get("/research/ux-steps.csv", () =>
 	sendCsv("ux-steps.csv", getDb().select().from(uxSteps).all().map((r) => ({
 		...r, at_wib: new Date(r.atMs + 7 * 3600_000).toISOString().replace("T", " ").slice(0, 23),
 	})) as unknown as Record<string, unknown>[]));
+/**
+ * Taps per field task (T0, 18 Dec 2026): ?day=2026-12-18 (WIB, default today).
+ * ux-tasks.csv: one row per fisherman and task; ux-tasks-summary.csv: one row per task.
+ */
+function uxTaskRowsFor(day: string | undefined) {
+	const d = /^\d{4}-\d{2}-\d{2}$/.test(day ?? "") ? day! : new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+	const from = Date.parse(`${d}T00:00:00+07:00`), to = from + 86_400_000;
+	const db = getDb();
+	const steps = db.select().from(uxSteps).all().filter((r) => r.atMs >= from && r.atMs < to);
+	const wa = db.select().from(appEvents).all().filter((e) => e.event === "wa_command")
+		.map((e) => ({ fishermanId: e.fishermanId, ref: e.ref, atMs: Date.parse(`${e.createdAt.replace(" ", "T")}Z`) }))
+		.filter((e) => e.atMs >= from && e.atMs < to);
+	return taskRows(steps, wa);
+}
+const wib = (ms: number | null) => ms === null ? "" : new Date(ms + 7 * 3600_000).toISOString().replace("T", " ").slice(0, 19);
+route.get("/research/ux-tasks.csv", (c) =>
+	sendCsv("ux-tasks.csv", uxTaskRowsFor(c.req.query("day")).map((r) => ({
+		fisherman_id: r.fishermanId, phones: r.devices, task: r.task, finished: r.finished ? 1 : 0,
+		start_wib: wib(r.startMs), done_wib: wib(r.doneMs), seconds: r.seconds ?? "", taps: r.taps, backs: r.backs, errors: r.errors, screens: r.screens,
+	}))));
+route.get("/research/ux-tasks-summary.csv", (c) =>
+	sendCsv("ux-tasks-summary.csv", taskSummary(uxTaskRowsFor(c.req.query("day"))) as unknown as Record<string, unknown>[]));
 route.get("/research/wa-messages.csv", () =>
 	sendCsv("wa-messages.csv", getDb().select().from(waMessages).all() as unknown as Record<string, unknown>[]));
 route.get("/research/incidents.csv", () =>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { uxStep } from "../lib/uxLog"
 import { WarningSeen, trackEvent } from "../lib/engagement"
 import { Link } from "react-router-dom"
 import { ChevronDown, RefreshCw, UserRound } from "lucide-react"
@@ -170,7 +171,7 @@ export function WarningStatusCard({ beach, bmkg = null, weatherAlerts = [], wave
 
       {active && distributed && event && (
         <div className="mt-4">
-          <button onClick={() => { if (!open) trackEvent("why_open", active.alertId ?? "", beach); setOpen(!open) }} aria-expanded={open}
+          <button onClick={() => { if (!open) { trackEvent("why_open", active.alertId ?? "", beach); uxStep("why_open", event?.decision?.final_risk_level ?? "") } setOpen(!open) }} aria-expanded={open}
             className="w-full min-h-12 flex items-center justify-between rounded-xl bg-white/60 text-gray-950 px-4 font-bold">
             Mengapa ada peringatan ini?
             <ChevronDown className={`w-5 h-5 transition-transform ${open ? "rotate-180" : ""}`} />

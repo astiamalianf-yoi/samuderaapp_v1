@@ -4,6 +4,7 @@ import { getSign } from "../constants/signs"
 import { getBeachMeta } from "../constants/observationData"
 import { fishermenService, RESPONSE_OPTIONS, type CrossCheck, type PendingFollowup } from "../services/fishermenService"
 import type { Registration } from "../lib/registration"
+import { uxStep } from "../lib/uxLog"
 
 /** "11.13 WIB" (today) or "24 Nov 11.13 WIB" */
 const jam = (iso: string) => {
@@ -79,9 +80,11 @@ export function ReportFollowupCards({ registration }: { registration: Registrati
     else setList((l) => l.map((x) => x.reportId !== id ? x : { ...x, ...(kind === "response" ? { needResponse: false } : { needHazard: false }) }))
     try {
       const r = await fishermenService.answerFollowup(token, { reportId: id, kind, value })
+      uxStep("followup_ok", `${kind}:${value}`)
       setList(listOf(r))
       setCc(r.crosscheck ?? null)
     } catch {
+      uxStep("followup_error", kind)
       load()
     } finally {
       setBusy(false)

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { pushService } from "../services/pushService"
 import type { BeachLocation } from "../types/api"
 import type { FishermanProfile } from "../lib/profile"
+import { uxStep } from "../lib/uxLog"
 
 export function usePushNotifications(selectedBeach?: BeachLocation, profile?: FishermanProfile | null) {
   const [permission, setPermission] = useState<NotificationPermission>(
@@ -77,6 +78,7 @@ export function usePushNotifications(selectedBeach?: BeachLocation, profile?: Fi
     }
 
     const result = await Notification.requestPermission()
+    uxStep("notif_permission", result)
     setPermission(result)
     return result
   }, [])
