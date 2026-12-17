@@ -35,4 +35,11 @@ describe("step log", () => {
     const last = sent().at(-1)!
     expect(last.body.steps.map((s: { step: string }) => s.step)).toEqual(["tap", "report_ok"])
   })
+
+  it("a tapped card's title and subtitle are kept apart by a space", async () => {
+    const { tapLabel } = await import("../uxLog")
+    document.body.innerHTML = '<button id="b"><span>Camar ribut</span><span>Burung camar terbang</span></button><button id="c" aria-label="Tutup">x</button>'
+    expect(tapLabel(document.getElementById("b")!)).toBe("Camar ribut Burung camar terbang")
+    expect(tapLabel(document.getElementById("c")!)).toBe("Tutup")
+  })
 })

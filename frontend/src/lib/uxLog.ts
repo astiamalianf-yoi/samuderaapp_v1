@@ -73,8 +73,25 @@ function labelOf(el: Element): string {
     const lab = el.closest("label")?.textContent || (el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.textContent : "")
     return `${el.type}: ${lab || el.name || ""}`
   }
-  return (el.textContent || "").trim() || el.tagName.toLowerCase()
+  return textOf(el) || el.tagName.toLowerCase()
 }
+
+/** For tests: the label a tap is logged with. */
+export const tapLabel = (el: Element): string => labelOf(el)
+
+/** Visible text with a space between its parts, so a title and its subtitle do not run together. */
+function textOf(el: Element): string {
+  const parts: string[] = []
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const t = n.nodeValue?.trim()
+    if (t) parts.push(t)
+  }
+  return parts.join(" ")
+}
+
+/** Answers that are expected, not a problem for him: the BMKG simulator exists only on staging. */
+const EXPECTED = (path: string, status: number) => status === 404 && path.startsWith("/api/bmkg/sim/")
 
 let installed = false
 const TAPPABLE = "button, a, [role=button], [role=tab], [role=radio], [role=checkbox], summary, input[type=checkbox], input[type=radio], input[type=submit]"
@@ -103,7 +120,7 @@ function install(): void {
     const path = ours ? url.slice(API_BASE_URL.length).split("?")[0]!.replace(/\/[0-9a-f-]{8,}(?=\/|$)/gi, "/:id") : ""
     try {
       const res = await origFetch(input, init)
-      if (ours && res.status >= 400) uxStep("api_error", `${(init?.method ?? "GET").toUpperCase()} ${path} ${res.status}`)
+      if (ours && res.status >= 400 && !EXPECTED(path, res.status)) uxStep("api_error", `${(init?.method ?? "GET").toUpperCase()} ${path} ${res.status}`)
       return res
     } catch (err) {
       if (ours) uxStep("api_offline", `${(init?.method ?? "GET").toUpperCase()} ${path}`)
