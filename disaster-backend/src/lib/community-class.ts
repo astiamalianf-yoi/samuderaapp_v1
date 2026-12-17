@@ -14,6 +14,12 @@ import { initDb as getDb } from "../db";
  */
 export const groupClassMode = (): "majority" | "survey" => (process.env.GROUP_CLASS_MODE === "survey" ? "survey" : "majority");
 export const groupMajorityMin = (): number => Math.max(1, Number(process.env.GROUP_MAJORITY_MIN ?? 10) || 10);
+/**
+ * Beaches with no survey profile to fall back on (added 17 Dec 2026): their registered fishermen
+ * decide from the first one, so the group is not left on the cautious class waiting for ten.
+ */
+export const NO_SURVEY_BEACHES = ["pantai_kuala_gigieng", "pantai_lamnga", "pantai_peukan_bada", "pantai_lampulo"];
+export const majorityMinFor = (beach: string): number => (NO_SURVEY_BEACHES.includes(beach) ? 1 : groupMajorityMin());
 export const actionableThreshold = (): number => Number(process.env.ML_ACTIONABLE_THRESHOLD ?? 0.6) || 0.6;
 
 export type CommunityBasis = {
@@ -74,7 +80,7 @@ export function communityBasisFor(beach: string): CommunityBasis | null {
 				}
 			})
 			.filter((r): r is Record<string, number | null> => r !== null);
-		return majorityClasses(perSign);
+		return majorityClasses(perSign, majorityMinFor(beach));
 	} catch (err) {
 		console.warn("[community-class] falling back to the survey beach profile:", err);
 		return null;

@@ -4,6 +4,7 @@ import { capAppliesToBeach } from "./bmkg-nowcast";
 import { BEACH_SEA_AREA } from "./bmkg-waves";
 import { TRUST_INDEX_BEACHES } from "./trust-index";
 import { ALLOWED_BEACH_LOCATIONS } from "../types";
+import { majorityClasses, majorityMinFor } from "./community-class";
 
 const cap = (description: string, headline = "") => ({ polygons: [], areaDescs: [], description, headline });
 const NEW = ["pantai_kuala_gigieng", "pantai_lamnga", "pantai_peukan_bada", "pantai_lampulo"];
@@ -31,5 +32,12 @@ describe("Aceh beaches added 17 Dec 2026", () => {
 		expect(capAppliesToBeach("pantai_lamnga", cap("... di sebagian wilayah Aceh, khususnya di MESJID RAYA, DARUSSALAM."))).toBe(true);
 		expect(capAppliesToBeach("pantai_peukan_bada", cap("... di sebagian wilayah Aceh, khususnya di PEUKAN BADA, LHOKNGA."))).toBe(true);
 		expect(capAppliesToBeach("pantai_lampulo", cap("... di sebagian wilayah Aceh, khususnya di KUTA ALAM, SYIAH KUALA."))).toBe(true);
+	});
+
+	test("the group class follows the registered fishermen from the first one (no survey profile)", () => {
+		for (const b of NEW) expect(majorityMinFor(b)).toBe(1);
+		expect(majorityMinFor("pantai_lampuuk")).toBe(10);
+		expect(majorityClasses([{ "Wn-3": 0.4 }], majorityMinFor("pantai_lamnga"))?.classes).toEqual({ "Wn-3": 0 });
+		expect(majorityClasses([{ "Wn-3": 0.4 }], majorityMinFor("pantai_lampuuk"))).toBeNull();
 	});
 });
