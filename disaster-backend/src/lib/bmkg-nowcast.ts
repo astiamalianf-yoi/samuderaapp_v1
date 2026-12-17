@@ -42,20 +42,20 @@ export type NowcastWarning = {
  * Coordinates of the West Java beaches are approximate (beach front, ±1 km).
  */
 export const BEACH_AREA: Record<string, { lat: number; lon: number; names: string[]; label: string; province?: string }> = {
-	pantai_lampuuk: { lat: 5.4833, lon: 95.2333, names: ["Lhoknga", "Aceh Besar"], label: "Pantai Lampuuk" },
-	pantai_lhoknga: { lat: 5.4667, lon: 95.2333, names: ["Lhoknga", "Aceh Besar"], label: "Pantai Lhoknga" },
-	pantai_ulee_lheue: { lat: 5.5583, lon: 95.3083, names: ["Meuraxa", "Banda Aceh"], label: "Pantai Ulee Lheue" },
+	pantai_lampuuk: { lat: 5.4833, lon: 95.2333, names: ["Lhoknga", "Aceh Besar"], label: "Lampuuk" },
+	pantai_lhoknga: { lat: 5.4667, lon: 95.2333, names: ["Lhoknga", "Aceh Besar"], label: "Lhoknga" },
+	pantai_ulee_lheue: { lat: 5.5583, lon: 95.3083, names: ["Meuraxa", "Banda Aceh"], label: "Ulee Lheue" },
 	// New Aceh beaches (17 Dec 2026): kecamatan only, so a warning for another kecamatan of Aceh Besar or Banda Aceh does not reach them.
-	pantai_kuala_gigieng: { lat: 5.6189, lon: 95.4027, names: ["Baitussalam"], label: "Pantai Kuala Gigieng" },
-	pantai_lamnga: { lat: 5.6155, lon: 95.416, names: ["Mesjid Raya", "Masjid Raya"], label: "Pantai Lamnga" },
-	pantai_peukan_bada: { lat: 5.548, lon: 95.266, names: ["Peukan Bada", "Pekan Bada"], label: "Pantai Peukan Bada" },
-	pantai_lampulo: { lat: 5.583, lon: 95.323, names: ["Kuta Alam"], label: "Pantai Lampulo" },
-	pantai_leupung: { lat: 5.387, lon: 95.256, names: ["Leupung"], label: "Pantai Leupung" },
-	pantai_depok: { lat: -8.0167, lon: 110.3167, names: ["Kretek", "Bantul"], label: "Pantai Depok" },
-	pantai_samas: { lat: -8.025, lon: 110.3, names: ["Sanden", "Bantul"], label: "Pantai Samas" },
-	pantai_pangandaran: { lat: -7.6955, lon: 108.653, names: ["Pangandaran"], label: "Pantai Pangandaran", province: "Jawa Barat" },
-	pantai_batu_karas: { lat: -7.7486, lon: 108.4966, names: ["Cijulang", "Pangandaran"], label: "Pantai Batu Karas", province: "Jawa Barat" },
-	pantai_bojongsalawe: { lat: -7.7033, lon: 108.5275, names: ["Parigi", "Pangandaran"], label: "Pantai Bojongsalawe", province: "Jawa Barat" },
+	pantai_kuala_gigieng: { lat: 5.6189, lon: 95.4027, names: ["Baitussalam"], label: "Kuala Gigieng" },
+	pantai_lamnga: { lat: 5.6155, lon: 95.416, names: ["Mesjid Raya", "Masjid Raya"], label: "Lamnga" },
+	pantai_peukan_bada: { lat: 5.548, lon: 95.266, names: ["Peukan Bada", "Pekan Bada"], label: "Peukan Bada" },
+	pantai_lampulo: { lat: 5.583, lon: 95.323, names: ["Kuta Alam"], label: "Lampulo" },
+	pantai_leupung: { lat: 5.387, lon: 95.256, names: ["Leupung"], label: "Leupung" },
+	pantai_depok: { lat: -8.0167, lon: 110.3167, names: ["Kretek", "Bantul"], label: "Depok" },
+	pantai_samas: { lat: -8.025, lon: 110.3, names: ["Sanden", "Bantul"], label: "Samas" },
+	pantai_pangandaran: { lat: -7.6955, lon: 108.653, names: ["Pangandaran"], label: "Pangandaran", province: "Jawa Barat" },
+	pantai_batu_karas: { lat: -7.7486, lon: 108.4966, names: ["Cijulang", "Pangandaran"], label: "Batu Karas", province: "Jawa Barat" },
+	pantai_bojongsalawe: { lat: -7.7033, lon: 108.5275, names: ["Parigi", "Pangandaran"], label: "Bojongsalawe", province: "Jawa Barat" },
 };
 
 /** RSS titles name the province; only CAP files for our two provinces are downloaded. */

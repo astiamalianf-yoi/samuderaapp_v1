@@ -52,7 +52,7 @@ describe("Lapor kejadian / Minta bantuan", () => {
 	test("help message has beach, what happened, map link, number and emergency numbers", () => {
 		const t = formatHelpMessage({ beach: "pantai_lampuuk", type: "angin_kencang", lat: 5.4955, lon: 95.2401, phone: "6281234567890", at: new Date("2026-11-07T09:45:00Z") });
 		expect(t).toContain("NELAYAN BUTUH BANTUAN");
-		expect(t).toContain("Pantai Lampuuk");
+		expect(t).toContain("📍 Lampuuk");
 		expect(t).toContain("Angin kencang di laut");
 		expect(t).toContain("https://maps.google.com/?q=5.49550,95.24010");
 		expect(t).toContain("0812-3456-7890");

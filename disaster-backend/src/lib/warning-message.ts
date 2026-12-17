@@ -28,7 +28,7 @@
 export type MsgLevel = "NORMAL" | "WASPADA" | "SIAGA" | "EKSTREM";
 
 export interface WarningMessageInput {
-	/** Display name, e.g. "Pantai Lampuuk". */
+	/** Display name, e.g. "Lampuuk". */
 	beach: string;
 	/** Final level shown on the card (LIK fused with BMKG). */
 	final: MsgLevel;

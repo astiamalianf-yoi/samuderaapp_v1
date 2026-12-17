@@ -123,7 +123,7 @@ describe("push metadata and personalisation", () => {
 	test("payload is short Indonesian text with the strategy", () => {
 		const p = buildPushPayload({ alertId: "a1", beachLocation: "pantai_depok", riskLevel: "siaga",
 			ml: { action_recommendation: "Amankan alat tangkap.", warning_strategy: { label_id: "Peringatan Tambahan + Panduan Tindakan" } } });
-		expect(p.title).toBe("SIAGA: Pantai Depok");
+		expect(p.title).toBe("SIAGA: Depok");
 		expect(p.body).toContain("Peringatan Tambahan");
 		expect(p.beach_location).toBe("pantai_depok");
 	});

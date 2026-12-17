@@ -21,7 +21,7 @@ export interface Category {
 export const BEACH_LOCATIONS: BeachLocationMeta[] = [
   {
     value: 'pantai_lampuuk',
-    label: 'Pantai Lampuuk',
+    label: 'Lampuuk',
     adm4Code: '11.06.02.2023', // Meunasah Mesjid Lampuuk, Lhoknga
     region: 'Aceh',
     lat: 5.4833,
@@ -29,7 +29,7 @@ export const BEACH_LOCATIONS: BeachLocationMeta[] = [
   },
   {
     value: 'pantai_lhoknga',
-    label: 'Pantai Lhoknga',
+    label: 'Lhoknga',
     adm4Code: '11.06.02.2001',
     region: 'Aceh',
     lat: 5.4667,
@@ -37,7 +37,7 @@ export const BEACH_LOCATIONS: BeachLocationMeta[] = [
   },
   {
     value: 'pantai_ulee_lheue',
-    label: 'Pantai Ulee Lheue',
+    label: 'Ulee Lheue',
     adm4Code: '11.71.03.2002',
     region: 'Aceh',
     lat: 5.5583,
@@ -45,7 +45,7 @@ export const BEACH_LOCATIONS: BeachLocationMeta[] = [
   },
   {
     value: 'pantai_kuala_gigieng',
-    label: 'Pantai Kuala Gigieng',
+    label: 'Kuala Gigieng',
     adm4Code: '11.06.20.2010',
     region: 'Aceh',
     lat: 5.6189,
@@ -53,7 +53,7 @@ export const BEACH_LOCATIONS: BeachLocationMeta[] = [
   },
   {
     value: 'pantai_lamnga',
-    label: 'Pantai Lamnga',
+    label: 'Lamnga',
     adm4Code: '11.06.09.2013',
     region: 'Aceh',
     lat: 5.6155,
@@ -61,7 +61,7 @@ export const BEACH_LOCATIONS: BeachLocationMeta[] = [
   },
   {
     value: 'pantai_peukan_bada',
-    label: 'Pantai Peukan Bada',
+    label: 'Peukan Bada',
     adm4Code: '11.06.08.2009',
     region: 'Aceh',
     lat: 5.548,
@@ -69,7 +69,7 @@ export const BEACH_LOCATIONS: BeachLocationMeta[] = [
   },
   {
     value: 'pantai_lampulo',
-    label: 'Pantai Lampulo',
+    label: 'Lampulo',
     adm4Code: '11.71.02.2010',
     region: 'Aceh',
     lat: 5.583,
@@ -77,7 +77,7 @@ export const BEACH_LOCATIONS: BeachLocationMeta[] = [
   },
   {
     value: 'pantai_leupung',
-    label: 'Pantai Leupung',
+    label: 'Leupung',
     adm4Code: '11.06.22.2004', // Meunasah Mesjid, Kec. Leupung (added 17 Dec 2026)
     region: 'Aceh',
     lat: 5.387,
@@ -85,7 +85,7 @@ export const BEACH_LOCATIONS: BeachLocationMeta[] = [
   },
   {
     value: 'pantai_depok',
-    label: 'Pantai Depok',
+    label: 'Depok',
     adm4Code: '34.02.03.2002',
     region: 'Yogyakarta',
     lat: -8.0167,
@@ -93,14 +93,14 @@ export const BEACH_LOCATIONS: BeachLocationMeta[] = [
   },
   {
     value: 'pantai_samas',
-    label: 'Pantai Samas',
+    label: 'Samas',
     adm4Code: '34.02.02.2003',
     region: 'Yogyakarta',
     lat: -8.025,
     lon: 110.3,
   },  {
     value: 'pantai_pangandaran',
-    label: 'Pantai Pangandaran',
+    label: 'Pangandaran',
     adm4Code: '32.18.09.2004', // Desa Pangandaran, Kec. Pangandaran
     region: 'Jawa Barat',
     lat: -7.6955,
@@ -108,7 +108,7 @@ export const BEACH_LOCATIONS: BeachLocationMeta[] = [
   },
   {
     value: 'pantai_batu_karas',
-    label: 'Pantai Batu Karas',
+    label: 'Batu Karas',
     adm4Code: '32.18.02.2001', // Desa Batukaras, Kec. Cijulang
     region: 'Jawa Barat',
     lat: -7.7486,
@@ -116,7 +116,7 @@ export const BEACH_LOCATIONS: BeachLocationMeta[] = [
   },
   {
     value: 'pantai_bojongsalawe',
-    label: 'Pantai Bojongsalawe',
+    label: 'Bojongsalawe',
     adm4Code: '32.18.01.2007', // Desa Karangjaladri, Kec. Parigi
     region: 'Jawa Barat',
     lat: -7.7033,

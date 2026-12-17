@@ -147,7 +147,7 @@ describe("group message from the beach state", () => {
 	test("MAXIMUM_ALERT (low trust, inaction) uses the WASPADA checklist; sign names, not codes", () => {
 		const m = noBold(formatGroupAlert({ beachLocation: "pantai_lhoknga", codes: ["Wn-9"], likLevel: "WASPADA", finalLevel: "WASPADA",
 			strategyCode: "MAXIMUM_ALERT", reporterCount: 1, startedAt: t(8, 0), endsAt: t(9, 0), now: NOW }));
-		expect(m).toContain("Lokasi: Pantai Lhoknga\n🟡 WASPADA · TANDA ANGIN KENCANG\nSumber: tanda angin kencang dari 1 nelayan Lhoknga\n");
+		expect(m).toContain("Lokasi: Lhoknga\n🟡 WASPADA · TANDA ANGIN KENCANG\nSumber: tanda angin kencang dari 1 nelayan Lhoknga\n");
 		expect(m).toContain("Lakukan sekarang, jangan hanya berhati-hati:");
 		expect(m).not.toMatch(/Wn-9|pantai_lhoknga/);
 	});

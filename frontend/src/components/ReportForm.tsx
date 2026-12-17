@@ -9,19 +9,19 @@ interface ReportFormProps {
 }
 
 const BEACH_LOCATIONS: { value: BeachLocation; label: string }[] = [
-  { value: 'pantai_depok', label: 'Pantai Depok' },
-  { value: 'pantai_lampuuk', label: 'Pantai Lampuuk' },
-  { value: 'pantai_lhoknga', label: 'Pantai Lhoknga' },
-  { value: 'pantai_ulee_lheue', label: 'Pantai Ulee Lheue' },
-  { value: 'pantai_kuala_gigieng', label: 'Pantai Kuala Gigieng' },
-  { value: 'pantai_lamnga', label: 'Pantai Lamnga' },
-  { value: 'pantai_peukan_bada', label: 'Pantai Peukan Bada' },
-  { value: 'pantai_lampulo', label: 'Pantai Lampulo' },
-  { value: 'pantai_leupung', label: 'Pantai Leupung' },
-  { value: 'pantai_samas', label: 'Pantai Samas' },
-  { value: 'pantai_pangandaran', label: 'Pantai Pangandaran' },
-  { value: 'pantai_batu_karas', label: 'Pantai Batu Karas' },
-  { value: 'pantai_bojongsalawe', label: 'Pantai Bojongsalawe' },
+  { value: 'pantai_depok', label: 'Depok' },
+  { value: 'pantai_lampuuk', label: 'Lampuuk' },
+  { value: 'pantai_lhoknga', label: 'Lhoknga' },
+  { value: 'pantai_ulee_lheue', label: 'Ulee Lheue' },
+  { value: 'pantai_kuala_gigieng', label: 'Kuala Gigieng' },
+  { value: 'pantai_lamnga', label: 'Lamnga' },
+  { value: 'pantai_peukan_bada', label: 'Peukan Bada' },
+  { value: 'pantai_lampulo', label: 'Lampulo' },
+  { value: 'pantai_leupung', label: 'Leupung' },
+  { value: 'pantai_samas', label: 'Samas' },
+  { value: 'pantai_pangandaran', label: 'Pangandaran' },
+  { value: 'pantai_batu_karas', label: 'Batu Karas' },
+  { value: 'pantai_bojongsalawe', label: 'Bojongsalawe' },
 ];
 
 const OBSERVATION_OPTIONS = [

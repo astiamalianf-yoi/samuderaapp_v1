@@ -113,19 +113,19 @@ export function isValidPushSubscription(input: unknown): input is PushSubscripti
 }
 
 const BEACH_LABEL: Record<string, string> = {
-	pantai_lampuuk: "Pantai Lampuuk",
-	pantai_lhoknga: "Pantai Lhoknga",
-	pantai_ulee_lheue: "Pantai Ulee Lheue",
-	pantai_kuala_gigieng: "Pantai Kuala Gigieng",
-	pantai_lamnga: "Pantai Lamnga",
-	pantai_peukan_bada: "Pantai Peukan Bada",
-	pantai_lampulo: "Pantai Lampulo",
-	pantai_leupung: "Pantai Leupung",
-	pantai_depok: "Pantai Depok",
-	pantai_samas: "Pantai Samas",
-	pantai_pangandaran: "Pantai Pangandaran",
-	pantai_batu_karas: "Pantai Batu Karas",
-	pantai_bojongsalawe: "Pantai Bojongsalawe",
+	pantai_lampuuk: "Lampuuk",
+	pantai_lhoknga: "Lhoknga",
+	pantai_ulee_lheue: "Ulee Lheue",
+	pantai_kuala_gigieng: "Kuala Gigieng",
+	pantai_lamnga: "Lamnga",
+	pantai_peukan_bada: "Peukan Bada",
+	pantai_lampulo: "Lampulo",
+	pantai_leupung: "Leupung",
+	pantai_depok: "Depok",
+	pantai_samas: "Samas",
+	pantai_pangandaran: "Pangandaran",
+	pantai_batu_karas: "Batu Karas",
+	pantai_bojongsalawe: "Bojongsalawe",
 };
 
 const LEVEL_WORD: Record<string, string> = { waspada: "WASPADA", siaga: "SIAGA", ekstrem: "BAHAYA", normal: "INFO" };

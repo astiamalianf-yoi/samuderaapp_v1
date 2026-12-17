@@ -17,7 +17,7 @@ export interface FishermanReport {
 export const FISHERMAN_REPORTS: FishermanReport[] = [
   {
     id: "1",
-    lokasi: "Pantai Depok",
+    lokasi: "Depok",
     waktu: "Hari ini, 07:15",
     gelombang: "1.2 - 1.8 m",
     isActionable: false,
@@ -27,7 +27,7 @@ export const FISHERMAN_REPORTS: FishermanReport[] = [
   },
   {
     id: "2",
-    lokasi: "Pantai Samas",
+    lokasi: "Samas",
     waktu: "Hari ini, 09:40",
     gelombang: "2.0 - 2.6 m",
     isActionable: true,
