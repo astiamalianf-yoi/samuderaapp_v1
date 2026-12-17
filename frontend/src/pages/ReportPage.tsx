@@ -12,6 +12,7 @@ import { saveRegistration } from "../lib/registration"
 import { WHATSAPP_REPORT_URL } from "../config"
 import { keepIfNotQueued } from "../lib/pendingReports"
 import { getDeviceId } from "../lib/device"
+import { uxStep } from "../lib/uxLog"
 
 type Result =
   | { kind: "sent" | "queued" | "offline"; count: number; waitFor?: { others: number; minutes: number } }
@@ -42,7 +43,8 @@ export function ReportPage() {
     setSelected((cur) => (cur.includes(code) ? cur.filter((c) => c !== code) : [...cur, code]))
 
   const send = async () => {
-    if (selected.length === 0) return
+    if (selected.length === 0) { uxStep("report_empty"); return }
+    uxStep("report_submit", selected.join(","))
     setSending(true)
     const payload = { beach_location: beach, lik_codes: selected, clientReportId: newId(), createdAtClient: Date.now(), deviceId: getDeviceId() }
     try {
@@ -52,17 +54,20 @@ export function ReportPage() {
       setResult(r?.status === "queued" && min > 1
         ? { kind: "queued", count: selected.length, waitFor: { others: min - 1, minutes: Number(r?.windowMinutes) || 60 } }
         : { kind: "sent", count: selected.length })
+      uxStep("report_ok", selected.join(","))
       setSelected([])
     } catch (err) {
       // Offline: the service worker keeps the report and sends it when the signal returns.
       if (!navigator.onLine || err instanceof TypeError) {
         keepIfNotQueued(payload)
+        uxStep("report_offline", selected.join(","))
         setResult({ kind: "offline", count: selected.length })
         setSelected([])
       } else if (err instanceof ApiError && err.statusCode === 401) {
         // Registration no longer valid (e.g. the same number registered on another phone).
         saveRegistration(null)
       } else {
+        uxStep("report_error", err instanceof Error ? err.message : "Gagal mengirim")
         setResult({ kind: "error", message: err instanceof Error ? err.message : "Gagal mengirim" })
       }
     } finally {

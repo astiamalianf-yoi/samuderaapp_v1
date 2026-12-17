@@ -33,6 +33,7 @@ const dbPath = DATABASE_URL.replace(/^sqlite:\/\//, "");
 const TABLES = [
 	"report_followups",
 	"app_events",
+	"ux_steps",
 	"trust_index_history",
 	"warning_level_history",
 	"fisherman_class_history",

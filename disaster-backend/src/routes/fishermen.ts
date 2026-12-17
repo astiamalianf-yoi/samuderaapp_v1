@@ -10,6 +10,7 @@ import { saveIncident } from "../lib/incident-store";
 import { answerCrossCheck, answerFollowup, crossCheckFor, pendingFollowup, pendingFollowups } from "../lib/report-followup";
 import { ANON_DEVICE_ID, APP_EVENTS, anonAppId, recordEvent, wibDay } from "../lib/app-events";
 import { getClientIp } from "../lib/rate-limit";
+import { UX_MAX_PER_DEVICE_DAY, UX_SESSION, UX_STEP_LOG, cleanSteps, saveSteps } from "../lib/ux-steps";
 import { redis } from "../lib/redis";
 import { ALLOWED_BEACH_LOCATIONS } from "../types";
 
@@ -190,6 +191,26 @@ route.post("/events/anon", async (c) => {
 	const beach = typeof body?.beach === "string" && (ALLOWED_BEACH_LOCATIONS as readonly string[]).includes(body.beach) ? body.beach : null;
 	const recorded = recordEvent({ fishermanId: anonAppId(deviceId), event: event as (typeof APP_EVENTS)[number], channel: "APP", ref: typeof body?.ref === "string" ? body.ref : "", beach });
 	return c.json({ ok: true, recorded });
+});
+
+/**
+ * POST /api/ux/steps { deviceId, session, steps: [{ step, screen?, detail?, at }] } (X-Fisherman-Token optional):
+ * the step log of the field tasks (17 Dec 2026). Up to 50 steps a call, 5000 per phone and day.
+ */
+route.post("/ux/steps", async (c) => {
+	if (!UX_STEP_LOG) return c.json({ ok: true, saved: 0, off: true });
+	const body = await c.req.json<Record<string, unknown>>().catch(() => null);
+	const deviceId = body?.deviceId, session = body?.session;
+	if (typeof deviceId !== "string" || !ANON_DEVICE_ID.test(deviceId)) return c.json({ ok: false, error: "invalid_device" }, 400);
+	if (typeof session !== "string" || !UX_SESSION.test(session)) return c.json({ ok: false, error: "invalid_session" }, 400);
+	const steps = cleanSteps(body?.steps);
+	if (!steps.length) return c.json({ ok: true, saved: 0 });
+	const key = `ux-steps:${deviceId}:${wibDay()}`;
+	const n = await redis.incrBy(key, steps.length).catch(() => 0);
+	if (n === steps.length) await redis.expire(key, 2 * 24 * 3600).catch(() => undefined);
+	if (n > UX_MAX_PER_DEVICE_DAY) return c.json({ ok: false, error: "too_many" }, 429);
+	const f = findFishermanByToken(c.req.header("X-Fisherman-Token"));
+	return c.json({ ok: true, saved: saveSteps(deviceId, f?.id ?? null, session, steps) });
 });
 
 /** PUT /api/fishermen/me { homeBeach?, profile? } (X-Fisherman-Token) */

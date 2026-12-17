@@ -12,6 +12,7 @@ import { OnboardingPage } from "./pages/OnboardingPage"
 import { IncidentPage } from "./pages/IncidentPage"
 import { PWABadge } from "./components/PWABadge"
 import { needsOnboarding } from "./lib/onboarding"
+import { useUxLog } from "./lib/uxLog"
 
 /** Set only in the staging build (STAGE_LABEL in .env): marks every page so testers never mistake it for the real app. */
 const STAGE_LABEL = (import.meta.env.VITE_STAGE_LABEL as string | undefined)?.trim() || ""
@@ -40,6 +41,7 @@ function Home() {
 
 function UsageLog() {
   useUsageLog()
+  useUxLog()
   return null
 }
 

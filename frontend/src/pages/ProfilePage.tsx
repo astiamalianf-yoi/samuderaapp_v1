@@ -9,6 +9,7 @@ import { useHomeBeach, useRegistration } from "../hooks/useAppState"
 import { normalizePhone, saveRegistration } from "../lib/registration"
 import type { BeachLocation } from "../types/api"
 import { fishermenService, RegistrationError, type Activity, type ProfileView } from "../services/fishermenService"
+import { uxStep, useUxError } from "../lib/uxLog"
 import {
   currentYear, HAZARD_OPTIONS, loadAnswers, saveAnswers, validateAnswers, type HazardKey, type ProfileAnswers,
 } from "../lib/profile"
@@ -96,6 +97,7 @@ function DeleteMyData({ token }: { token: string }) {
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  useUxError("profil", error)
   const remove = async () => {
     setBusy(true)
     setError(null)
@@ -153,6 +155,7 @@ function ProfileForm() {
   const [consent, setConsent] = useState(Boolean(registration))
   const [sending, setSending] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
+  useUxError("daftar", serverError)
   // The form opened from "Ubah profil" (already registered) rather than a first registration.
   const [editing] = useState(Boolean(registration))
   // Shown once, right after "Hapus data saya".
@@ -193,7 +196,9 @@ function ProfileForm() {
     errs.push(...validateAnswers(a))
     setErrors(errs)
     setServerError(null)
+    uxStep(editing ? "profile_submit" : "register_submit")
     if (errs.length) {
+      uxStep(editing ? "profile_invalid" : "register_invalid", errs.join(","))
       document.getElementById(`q-${errs[0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
       return
     }
@@ -209,6 +214,7 @@ function ProfileForm() {
         phone: phone.trim() ? normalizePhone(phone) ?? undefined : registration?.phone,
       })
       setPhone("")
+      uxStep(editing ? "profile_ok" : "register_ok")
       setDone(true)
     } catch (err) {
       setServerError(
@@ -406,6 +412,7 @@ function LoginBox({ onDone }: { onDone: () => void }) {
   const [phone, setPhone] = useState("")
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
+  useUxError("masuk", msg)
   const login = async () => {
     if (!normalizePhone(phone)) { setMsg("Nomor belum benar. Tulis seperti 0812 3456 7890."); return }
     setBusy(true)

@@ -231,6 +231,25 @@ export const waMessages = sqliteTable("wa_messages", {
 });
 
 /**
+ * Step log of the app (17 Dec 2026, Paper 4 RQ3): to see where a fisherman hesitates or gets stuck
+ * during the field tasks. One row per screen opened, button tapped, back, app hidden/shown, form error
+ * or failed request, with the phone's own time. device_id: the random id of the phone; fisherman_id
+ * when he is registered (so steps before registration link to him through the same device_id).
+ * No typed text, no numbers: button labels only, digits masked.
+ */
+export const uxSteps = sqliteTable("ux_steps", {
+	id: integer("id").primaryKey({ autoIncrement: true }),
+	deviceId: text("device_id").notNull(),
+	fishermanId: text("fisherman_id"),
+	session: text("session").notNull(),
+	step: text("step").notNull(),
+	screen: text("screen").notNull().default(""),
+	detail: text("detail").notNull().default(""),
+	atMs: integer("at_ms").notNull(),
+	createdAt: text("created_at").default(sql`(datetime('now'))`).notNull(),
+});
+
+/**
  * What the BMKG check saw (3 Dec 2026), so a late BAHAYA can be explained afterwards: every BMKG
  * warning for Aceh, DIY or Jawa Barat the first time it is read (its id, BMKG's own times, the
  * areas it names and which field beaches it counts for, possibly none), and when BMKG's feed or a

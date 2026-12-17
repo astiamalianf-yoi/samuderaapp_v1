@@ -6,6 +6,7 @@ import { BeachPicker } from "../components/BeachPicker"
 import { getBeachMeta } from "../constants/observationData"
 import { useRegistration, useSelectedBeach } from "../hooks/useAppState"
 import { fishermenService, type IncidentType } from "../services/fishermenService"
+import { uxStep, useUxError } from "../lib/uxLog"
 
 /** What happened: hazards at sea (codebook No. 12 codes B.2-B.5), or a boat / gear problem. */
 const TYPES: { key: IncidentType; label: string; icon: ReactNode }[] = [
@@ -101,6 +102,7 @@ export function IncidentPage() {
   }, [shareGps])
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  useUxError("bantuan", error)
   const [result, setResult] = useState<Result | null>(null)
 
   const beachName = getBeachMeta(beach)?.label ?? beach
@@ -168,6 +170,7 @@ export function IncidentPage() {
   }
 
   const send = async () => {
+    uxStep("help_submit", `${type ?? "-"}${needHelp ? " bantuan" : ""}`)
     if (!type) {
       setError("Pilih dulu apa yang terjadi.")
       return
@@ -185,6 +188,7 @@ export function IncidentPage() {
         ...(needHelp ? { locationStatus: !shareGps ? "not_shared" : where?.status === "denied" ? "denied" : where?.status === "ok" ? undefined : "unavailable" } : {}),
         ...(needHelp && registration.phone ? { contactPhone: registration.phone } : {}),
       })
+      uxStep("help_ok", `${type}${res.helpSent ? " terkirim" : ""}`)
       setResult({ help: needHelp, helpSent: res.helpSent, helpReason: res.helpReason })
     } catch {
       setError(needHelp
