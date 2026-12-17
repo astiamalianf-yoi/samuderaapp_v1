@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link, Navigate } from "react-router-dom"
-import { Activity as ActivityIcon, ArrowLeft, Home, Minus, Pencil, Phone, Plus, ShieldCheck, UserRound } from "lucide-react"
+import { Activity as ActivityIcon, ArrowLeft, ChevronDown, Home, Minus, Pencil, Phone, Plus, ShieldCheck, UserRound } from "lucide-react"
 import { AppShell } from "../components/layout/AppShell"
 import { AllAnswersTable, TopReasons } from "../components/ProfileReasons"
 import { SIDE } from "../lib/profileText"
@@ -590,6 +590,14 @@ function Choice({ id, label, value, options, onChange, error }: {
   )
 }
 
+/** Places grouped by region, for the Lokasi asal dropdown. */
+const HOME_REGIONS = BEACH_LOCATIONS.reduce<{ region: string; beaches: typeof BEACH_LOCATIONS }[]>((acc, b) => {
+  const g = acc.find((x) => x.region === b.region)
+  if (g) g.beaches.push(b)
+  else acc.push({ region: b.region, beaches: [b] })
+  return acc
+}, [])
+
 /**
  * Lokasi asal: the beach the app opens on and the beach push alerts are sent for.
  * Saved as soon as it is tapped.
@@ -602,19 +610,20 @@ function HomeBeachChooser({ required = false, showError = false }: { required?: 
         <Home className="w-5 h-5 text-sky-800" aria-hidden /> Lokasi asal Anda
       </legend>
       <p className="text-base text-gray-700">
-        Aplikasi akan selalu dibuka di pantai ini, dan notifikasi dikirim untuk pantai ini. Anda tetap bisa melihat pantai lain.
+        Aplikasi akan selalu dibuka di lokasi ini, dan notifikasi dikirim untuk lokasi ini. Anda tetap bisa melihat lokasi lain.
       </p>
-      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Lokasi asal">
-        {BEACH_LOCATIONS.map((b) => {
-          const on = home === b.value
-          return (
-            <button key={b.value} type="button" role="radio" aria-checked={on} onClick={() => setHome(b.value)}
-              className={`min-h-14 rounded-xl border-2 px-3 text-left ${on ? "bg-sky-900 border-sky-900 text-white" : "bg-white border-gray-300"}`}>
-              <span className="block text-base font-bold leading-tight">{b.label.replace("Pantai ", "")}</span>
-              <span className={`block text-xs ${on ? "text-sky-100" : "text-gray-500"}`}>{b.region}</span>
-            </button>
-          )
-        })}
+      <div className="relative">
+        <select id="home-beach" aria-label="Lokasi asal" value={home ?? ""}
+          onChange={(e) => setHome((e.target.value || null) as BeachLocation | null)}
+          className={`appearance-none w-full min-h-14 pl-3 pr-10 rounded-xl border-2 bg-white text-lg font-bold ${home ? "border-sky-900 text-sky-900" : showError ? "border-red-600 text-gray-500" : "border-gray-300 text-gray-500"}`}>
+          <option value="">Pilih lokasi…</option>
+          {HOME_REGIONS.map((g) => (
+            <optgroup key={g.region} label={g.region}>
+              {g.beaches.map((b) => <option key={b.value} value={b.value}>{b.label.replace("Pantai ", "")}</option>)}
+            </optgroup>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 text-sky-900" aria-hidden />
       </div>
       {required && !home ? (
         <p className={`text-base ${showError ? "font-semibold text-red-700" : "text-gray-600"}`}>Pilih lokasi asal Anda untuk mendaftar.</p>
@@ -623,7 +632,7 @@ function HomeBeachChooser({ required = false, showError = false }: { required?: 
           Hapus lokasi asal (pakai lokasi GPS)
         </button>
       ) : !home ? (
-        <p className="text-sm text-gray-600">Belum dipilih: aplikasi memakai lokasi GPS untuk memilih pantai terdekat.</p>
+        <p className="text-sm text-gray-600">Belum dipilih: aplikasi memakai lokasi GPS untuk memilih lokasi terdekat.</p>
       ) : null}
     </fieldset>
   )

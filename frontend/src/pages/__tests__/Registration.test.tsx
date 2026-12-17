@@ -51,6 +51,17 @@ describe("Daftar (Profil page)", () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it("Lokasi asal is a dropdown grouped by region; choosing saves it", () => {
+    render(<MemoryRouter><ProfilePage /></MemoryRouter>)
+    const select = screen.getByLabelText("Lokasi asal") as HTMLSelectElement
+    expect(select.tagName).toBe("SELECT")
+    expect([...select.querySelectorAll("optgroup")].map((g) => g.label)).toContain("Aceh")
+    expect([...select.options].map((o) => o.text)).toContain("Leupung")
+    fireEvent.change(select, { target: { value: "pantai_leupung" } })
+    expect(localStorage.getItem(HOME_BEACH_KEY)).toContain("pantai_leupung")
+    expect(screen.queryByText("Pilih lokasi asal Anda untuk mendaftar.")).toBeNull()
+  })
+
   it("registers with year answers; the full number stays on this phone only (for help requests)", async () => {
     localStorage.setItem(HOME_BEACH_KEY, "pantai_lampuuk")
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({

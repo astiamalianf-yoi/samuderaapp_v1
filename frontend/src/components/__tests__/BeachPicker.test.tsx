@@ -3,9 +3,9 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import { BeachPicker } from "../BeachPicker"
 
 describe("BeachPicker", () => {
-  it("shows the selected beach in the dropdown next to Pantai Anda, no chips", () => {
+  it("shows the selected beach in the dropdown next to Lokasi Anda, no chips", () => {
     render(<BeachPicker value="pantai_pangandaran" onChange={() => {}} homeBeach="pantai_pangandaran" />)
-    const select = screen.getByLabelText(/Pantai/) as HTMLSelectElement
+    const select = screen.getByLabelText(/Lokasi/) as HTMLSelectElement
     expect(select.value).toBe("pantai_pangandaran")
     expect(select.selectedOptions[0].textContent).toBe("Pangandaran")
     expect(screen.queryAllByRole("radio")).toHaveLength(0)
@@ -24,7 +24,7 @@ describe("BeachPicker", () => {
   it("changing the dropdown picks the beach", () => {
     const onChange = vi.fn()
     render(<BeachPicker value="pantai_lampuuk" onChange={onChange} />)
-    fireEvent.change(screen.getByLabelText(/Pantai/), { target: { value: "pantai_depok" } })
+    fireEvent.change(screen.getByLabelText(/Lokasi/), { target: { value: "pantai_depok" } })
     expect(onChange).toHaveBeenCalledWith("pantai_depok")
   })
 })

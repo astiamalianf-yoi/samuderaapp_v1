@@ -24,7 +24,7 @@ export function BeachPicker({ value, onChange, homeBeach = null }: {
   return (
     <div className="flex items-center justify-between gap-2">
       <label htmlFor="beach-select" className="flex items-center gap-2 text-base font-semibold text-gray-700 shrink-0">
-        <MapPin className="w-5 h-5 text-sky-800" aria-hidden /> <span>Pantai<span className="hidden min-[380px]:inline"> Anda</span></span>
+        <MapPin className="w-5 h-5 text-sky-800" aria-hidden /> <span>Lokasi<span className="hidden min-[380px]:inline"> Anda</span></span>
       </label>
       <div className="relative min-w-0 flex-1 max-w-[16rem]">
         {isHome && <Home className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-900" aria-hidden />}
