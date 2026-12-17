@@ -201,6 +201,25 @@ def test_new_west_java_beaches_are_supported_and_cautious():
         assert expl["community_profile"]["overall"] == "Unknown"
 
 
+def test_new_aceh_beaches_use_the_aceh_model_and_are_cautious_without_data():
+    # Kuala Gigieng, Lamnga, Peukan Bada, Lampulo (17 Dec 2026): no survey profile.
+    from src.engine.inference_engine import InferenceEngine, UNPROFILED_ACEH_BEACHES, BEACH_SLUGS
+    eng = InferenceEngine()
+    for slug in UNPROFILED_ACEH_BEACHES:
+        assert slug in BEACH_SLUGS
+        rules = eng.beach_rules[slug]
+        # no profile, no registered majority -> cautious Inaction
+        beh = eng.behavioral_class("Wn-3", None, rules)
+        assert beh == {"class": 0, "probability": None, "threshold": None, "source": "no_beach_profile"}
+        assert eng.predict({"lik_codes": ["Wn-3"], "beach_location": slug, "rules": rules})["warning_strategy"]["code"] == "EXTRA_WARNING"
+        # a registered fisherman: the Aceh Random Forest is used
+        assert eng.behavioral_class("Wn-3", SAFE_PROFILE, rules)["source"] == "random_forest"
+        # the majority of the beach's registered fishermen is used when there is one
+        r = eng.predict({"lik_codes": ["wn-3"], "active_warning": [], "rules": rules, "community_classes": {"Wn-3": 1}})
+        assert r["warning_strategy"]["behavioral_source"] == "community_majority"
+        assert eng.compute_contributions(r, rules, slug)["community_profile"]["overall"] == "Unknown"
+
+
 class TestCommunityMajority:
     """Beach alert (WhatsApp group): class by majority of the beach's registered fishermen."""
 

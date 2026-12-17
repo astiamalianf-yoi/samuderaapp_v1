@@ -41,7 +41,12 @@ PROFILED_BEACHES = ["pantai_lampuuk", "pantai_lhoknga", "pantai_ulee_lheue", "pa
 # Pangandaran export is loaded, every recipient is treated as Inaction (0), the cautious side of
 # the matrix (Extra Warning / Maximum Alert). Results carry source="no_location_model".
 NO_MODEL_BEACHES = ["pantai_pangandaran", "pantai_batu_karas", "pantai_bojongsalawe"]
-BEACH_SLUGS = PROFILED_BEACHES + NO_MODEL_BEACHES
+# Aceh beaches added 17 Dec 2026 without survey data: the Aceh Random Forest applies to their
+# registered fishermen (same model, same region), and the beach class follows the majority of
+# their registered fishermen. With neither, the cautious class (Inaction, 0) is used, as for
+# the beaches without a location model. Results carry source="no_beach_profile".
+UNPROFILED_ACEH_BEACHES = ["pantai_kuala_gigieng", "pantai_lamnga", "pantai_peukan_bada", "pantai_lampulo"]
+BEACH_SLUGS = PROFILED_BEACHES + NO_MODEL_BEACHES + UNPROFILED_ACEH_BEACHES
 
 # Strategy -> LIK hazard level passed to the backend fusion (max with BMKG).
 # Low-trust signs (Enhanced Sign Monitoring, Maximum Alert) raise WASPADA; high-trust signs SIAGA.
@@ -135,6 +140,16 @@ class InferenceEngine:
                 'Number of Known LIK Status': "Unknown",
                 'Number of Experience with Disaster Status': "Unknown",
                 'location_model': False,
+            }
+        for slug in UNPROFILED_ACEH_BEACHES:
+            self.beach_rules[slug] = {
+                'Overall Category': "Unknown",
+                'Level of Interaction with Disaster Status': "Unknown",
+                'Frequency of Usage Status': "Unknown",
+                'Usage Duration Status': "Unknown",
+                'Number of Known LIK Status': "Unknown",
+                'Number of Experience with Disaster Status': "Unknown",
+                'beach_profile': False,
             }
         for slug in PROFILED_BEACHES:
             row = self.df_community[self.df_community['Mapped Beach'] == slug.replace("_", " ")].iloc[0]
@@ -279,6 +294,8 @@ class InferenceEngine:
         if community and sign in community and community[sign] in (0, 1):
             # Majority of the beach's registered fishermen (computed by the backend).
             return {"class": int(community[sign]), "probability": None, "threshold": None, "source": "community_majority"}
+        if rules.get('beach_profile') is False:
+            return {"class": 0, "probability": None, "threshold": None, "source": "no_beach_profile"}
         cls = 0 if rules.get('Overall Category') == "Unsafe" else 1
         return {"class": cls, "probability": None, "threshold": None, "source": "beach_profile"}
 

@@ -66,6 +66,6 @@ describe("!peringatan = the current final card (27 Nov 2026)", () => {
 		const { handlePeringatan, PERINGATAN_ALL_BEACHES } = await import("./openclaw-webhook");
 		const t = await handlePeringatan("!peringatan", "6280000000099@s.whatsapp.net", undefined, card);
 		for (const b of PERINGATAN_ALL_BEACHES) expect(t).toContain(`Lokasi: ${b}`);
-		expect(t.split("---")).toHaveLength(3);
+		expect(t.split("---")).toHaveLength(PERINGATAN_ALL_BEACHES.length);
 	});
 });

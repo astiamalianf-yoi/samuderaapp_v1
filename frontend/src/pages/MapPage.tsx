@@ -22,6 +22,10 @@ const BEACH_COORDS: Record<BeachLocation, [number, number]> = {
   pantai_lampuuk: [5.4906, 95.2275],
   pantai_lhoknga: [5.4794, 95.2316],
   pantai_ulee_lheue: [5.5598, 95.2853],
+  pantai_kuala_gigieng: [5.6189, 95.4027],
+  pantai_lamnga: [5.6155, 95.416],
+  pantai_peukan_bada: [5.548, 95.266],
+  pantai_lampulo: [5.583, 95.323],
   pantai_depok: [-8.0140, 110.2924],
   pantai_samas: [-8.0030, 110.2620],
   pantai_pangandaran: [-7.6961, 108.6536],
@@ -31,7 +35,8 @@ const BEACH_COORDS: Record<BeachLocation, [number, number]> = {
 
 const REGIONS = [
   { label: "Yogyakarta", center: [-8.01, 110.28] as [number, number], zoom: 12 },
-  { label: "Aceh", center: [5.52, 95.26] as [number, number], zoom: 11 },
+  // Centre moved east (17 Dec 2026) so Kuala Gigieng and Lamnga (95.40–95.42 E) are in view with Lampuuk.
+  { label: "Aceh", center: [5.55, 95.31] as [number, number], zoom: 11 },
   { label: "Jawa Barat", center: [-7.72, 108.57] as [number, number], zoom: 11 },
 ]
 

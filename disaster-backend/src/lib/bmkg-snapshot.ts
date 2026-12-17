@@ -10,7 +10,7 @@ import { getSimWeather } from "./bmkg-sim";
  * many warnings without hazard → false alarms). Simulated UAT weather is marked, not hidden.
  */
 /** The three field beaches in Aceh; override with BMKG_SNAPSHOT_BEACHES (comma-separated). */
-export const SNAPSHOT_BEACHES = (process.env.BMKG_SNAPSHOT_BEACHES ?? "pantai_lampuuk,pantai_lhoknga,pantai_ulee_lheue")
+export const SNAPSHOT_BEACHES = (process.env.BMKG_SNAPSHOT_BEACHES ?? "pantai_lampuuk,pantai_lhoknga,pantai_ulee_lheue,pantai_kuala_gigieng,pantai_lamnga,pantai_peukan_bada,pantai_lampulo")
 	.split(",").map((b) => b.trim()).filter(Boolean);
 
 export type Fetcher = (beach: string) => Promise<BmkgData | null>;

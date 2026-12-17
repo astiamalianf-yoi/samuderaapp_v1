@@ -338,7 +338,7 @@ export function handleAngin(text: string, sender?: string): string {
 }
 
 /** The field beaches answered when a private, unregistered !peringatan names no beach. */
-export const PERINGATAN_ALL_BEACHES = ["pantai_lampuuk", "pantai_lhoknga", "pantai_ulee_lheue"];
+export const PERINGATAN_ALL_BEACHES = ["pantai_lampuuk", "pantai_lhoknga", "pantai_ulee_lheue", "pantai_kuala_gigieng", "pantai_lamnga", "pantai_peukan_bada", "pantai_lampulo"];
 
 /**
  * !peringatan (27 Nov 2026): the current final card of the beach exactly as the app shows it, in the

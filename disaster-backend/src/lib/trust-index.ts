@@ -27,7 +27,7 @@ import { sinceFieldStart } from "./field-start";
 export const W_ACC = 0.75;
 export const MIN_RECORDS = 20;
 /** The survey was collected in Aceh, so only reports from Aceh beaches re-estimate this index. */
-export const TRUST_INDEX_BEACHES = ["pantai_lampuuk", "pantai_lhoknga", "pantai_ulee_lheue"] as const;
+export const TRUST_INDEX_BEACHES = ["pantai_lampuuk", "pantai_lhoknga", "pantai_ulee_lheue", "pantai_kuala_gigieng", "pantai_lamnga", "pantai_peukan_bada", "pantai_lampulo"] as const;
 /** Incidents that count as "followed by strong wind" (the effect of every Wn sign, Table 2). */
 export const STRONG_WIND_INCIDENTS = ["angin_kencang", "badai"] as const;
 
